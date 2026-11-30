@@ -109,8 +109,26 @@
     background: none;
     margin-inline: -6px;
   }
-  .story-nav a { min-height: 36px; padding: 0 12px; }
+  .story-nav a { min-height: 36px; padding: 0 clamp(8px, 2.4vw, 12px); }
+  /* When the chapters overflow, the trailing edge fades so the row reads as scrollable;
+     the fade lifts once the row is scrolled to its end (scroll-driven, ignored where unsupported). */
+  @supports (animation-timeline: scroll()) {
+    .story-nav {
+      mask-image: linear-gradient(to right, #000 calc(100% - var(--fade, 0px)), transparent);
+      animation: nav-fade linear both;
+    }
+    /* Separate rule on purpose: the CSS minifier folds a same-rule animation-timeline into the
+       animation shorthand, which browsers reject. */
+    .masthead .story-nav { animation-timeline: scroll(self inline); }
+    /* Not motion: the fade only tracks the scroll position, so it stays under reduced motion. */
+    @media (prefers-reduced-motion: reduce) {
+      .story-body .story-nav { animation: nav-fade linear both !important; }
+      .story-body .masthead .story-nav { animation-timeline: scroll(self inline) !important; }
+    }
+  }
 }
+@property --fade { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes nav-fade { from { --fade: 32px; } 95% { --fade: 32px; } to { --fade: 0px; } }
 @media (max-width: 420px) {
   .brand small { display: none; }
 }
