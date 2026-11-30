@@ -109,7 +109,7 @@
     background: none;
     margin-inline: -6px;
   }
-  .story-nav a { min-height: 36px; padding: 0 clamp(8px, 2.4vw, 12px); }
+  .story-nav a { min-height: 36px; padding: 0 clamp(8px, calc(var(--fit) * 2.4), 12px); }
   /* When the chapters overflow, the trailing edge fades so the row reads as scrollable;
      the fade lifts once the row is scrolled to its end (scroll-driven, ignored where unsupported). */
   @supports (animation-timeline: scroll()) {

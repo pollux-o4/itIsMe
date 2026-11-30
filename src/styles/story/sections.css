@@ -274,7 +274,7 @@ a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset
   .track-half:first-child { grid-row: 1 / 5; }
 }
 /* Narrow phones: the thumbnail stays beside the name only, so meta and stack read at full width. */
-@media (max-width: 480px) {
+@media (max-width: 420px) {
   .work-row > summary { grid-template-columns: 48px minmax(0, 1fr) 44px; row-gap: 6px; }
   .work-thumb { width: 48px; grid-row: 1; }
   .work-name { align-self: center; }
