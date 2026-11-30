@@ -14,7 +14,7 @@ const printPages = `@media print {
   ${portfolio.projects.map(project => `@page case-${project.id} { @top-left { content: ${paperLabel(`Case ${project.number} · ${project.cardTitle}`)}; font-family: "Pretendard Variable", sans-serif; font-size: 8pt; color: #555; } }
   #${project.id} { page: case-${project.id}; }`).join('\n  ')}
 }`;
-const fonts = criticalFonts([portfolio.name, portfolio.english, portfolio.role, portfolio.motto, portfolio.headline, ...Object.values(portfolio.about), ...portfolio.projects.map(project => project.navigationLabel), ...portfolio.highlights.flatMap(item => [item.label, item.value]), '연락하기 자료 기준'].join(''));
+const fonts = criticalFonts([portfolio.name, portfolio.english, portfolio.role, portfolio.headline, ...Object.values(portfolio.about), ...portfolio.projects.map(project => project.navigationLabel), ...portfolio.highlights.flatMap(item => [item.label, item.value]), '연락하기'].join(''));
 ---
 <!doctype html>
 <html lang="ko">
@@ -60,7 +60,6 @@ const fonts = criticalFonts([portfolio.name, portfolio.english, portfolio.role, 
       <p class="print-status" role="status" data-print-status></p>
       <div class="colophon">
         <span>© {new Date().getFullYear()} {portfolio.name}</span>
-        <span>자료 기준 {portfolio.sourceDate}</span>
         <a href="#start">처음으로 ↑</a>
       </div>
     </div>

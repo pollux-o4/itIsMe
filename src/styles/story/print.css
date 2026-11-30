@@ -44,7 +44,6 @@
   .hero-print-qr svg { width: 19mm; height: 19mm; }
   .hero-meta, .section-head .label { white-space: nowrap; letter-spacing: 0.02em; }
   .section-head .label { font-size: 8pt; }
-  .hero-portrait figcaption { white-space: nowrap; font-size: 8pt; }
   .question[data-previewing] .question-no { color: var(--muted); }
   .hero-stats dd, .facts dd { font-family: var(--sans); font-weight: 740; letter-spacing: -0.02em; }
   .hero-title { font-size: 25pt; }
@@ -54,8 +53,6 @@
   .hero-portrait { position: static; grid-column: 1 / span 3; grid-row: 1; }
   .index .section-head h2 { font-size: 15pt; padding-top: 2mm; }
   .index .section-head h2 br { display: none; }
-  .hero-portrait figcaption { display: block; }
-  .hero-motto { font-size: 11pt; }
   .hero-about { margin-top: 3mm; gap: 1.5mm; }
   .about-thesis { font-size: 11pt; }
   .about-motivation, .about-lead { font-size: 9.5pt; }

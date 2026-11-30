@@ -36,7 +36,7 @@ const story = [
 
     {/* Thirty seconds: role, what was done, what came of it (SPEC 4.4). */}
     <dl class="case-brief">
-      <div><dt>내 역할</dt><dd><Emphasis text={p.role}/></dd></div>
+      <div><dt>담당 역할</dt><dd><Emphasis text={p.role}/></dd></div>
       <div><dt>한 일</dt><dd><Emphasis text={p.summary}/></dd></div>
       <div class="brief-result"><dt>{p.outcomeLabel}</dt><dd><Emphasis text={p.outcome}/><small>{p.outcomeNote}</small></dd></div>
     </dl>
@@ -64,7 +64,7 @@ const story = [
 
     <div class="case-share">
       <div class="share-mine">
-        <h3>내가 맡은 일</h3>
+        <h3>담당 업무</h3>
         <ul>{p.contribution.mine.map(item => <li>{item}</li>)}</ul>
       </div>
       <div class="share-team">

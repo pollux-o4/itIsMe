@@ -32,7 +32,6 @@ export const portfolioSchema = z
     name: text,
     english: text,
     role: text,
-    motto: text,
     headline: text,
     about: z.object({ lead: text, thesis: text, motivation: text }),
     email: z.email(),

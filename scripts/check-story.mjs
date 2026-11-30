@@ -36,7 +36,7 @@ for (const project of p.projects) {
 }
 for (const entry of p.timeline) for (const item of entry.items) assert(includesText(item.text), `Missing timeline item: ${entry.date}`);
 for (const year of p.timelineYears) assert(includesText(year.note), `Missing year note: ${year.year}`);
-for (const value of [p.motto, ...Object.values(p.about)]) assert(includesText(value), 'Missing self-introduction in own words');
+for (const value of Object.values(p.about)) assert(includesText(value), 'Missing self-introduction in own words');
 assert.equal((html.match(/data-preview="[^"]+"[^>]*data-active/g) || []).length, 1, 'Exactly one default preview panel');
 assert(html.indexOf('class="hero-portrait"') < html.indexOf('class="hero-words"'), 'Portrait must precede the words it looks at (SPEC 2.1)');
 for (const project of p.projects) {
