@@ -104,3 +104,12 @@ export const stackCerts = <T extends { month: number }>(certs: T[]) => {
     return { cert, row };
   });
 };
+
+/** One line summing up the record for the index's last question, read from the timeline itself (no typed numbers). */
+export const recordSummary = (timeline: Timeline) => {
+  const items = timeline.flatMap(entry => entry.items);
+  const count = (kind: LegendKind) => legend(items).find(rule => rule.kind === kind)!.count;
+  const [first, last] = [timeline[0].date, lastMonth(timeline)].map(date => date.split('.').map(Number));
+  const months = (last[0] - first[0]) * 12 + last[1] - first[1] + 1;
+  return `**${months}개월** 동안 교육 ${count('course')}건, 프로젝트 ${count('project')}건, 자격증 ${count('cert')}건을 꾸준히 쌓았습니다.`;
+};

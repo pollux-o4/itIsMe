@@ -96,6 +96,8 @@ export const portfolioSchema = z
       }),
     ),
     timelineYears: z.array(z.object({ year: z.string().regex(/^\d{4}$/), note: text })).min(1),
+    recordQuestion: text,
+    timelineTitle: text,
     timeline: z.array(z.object({
       date: z.string().regex(/^\d{4}\.\d{2}(?:–\d{2})?$/),
       // career marks paid work: shown in the timeline, left out of the project count.
