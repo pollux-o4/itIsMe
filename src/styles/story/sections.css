@@ -273,6 +273,14 @@ a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset
   .track-half + .track-half { grid-row: 5 / 9; margin-top: 28px; }
   .track-half:first-child { grid-row: 1 / 5; }
 }
+/* Narrow phones: the thumbnail stays beside the name only, so meta and stack read at full width. */
+@media (max-width: 480px) {
+  .work-row > summary { grid-template-columns: 48px minmax(0, 1fr) 44px; row-gap: 6px; }
+  .work-thumb { width: 48px; grid-row: 1; }
+  .work-name { align-self: center; }
+  .work-meta, .work-stack { grid-column: 1 / 3; }
+  .work-row > summary .disclosure-sign { grid-row: 1; align-self: center; }
+}
 /* Late-year certificates put the label left of the dot, which still sits on the month tick; the year end has no room after it. */
 .track-certs li.is-end { flex-direction: row-reverse; justify-self: start; translate: calc(-100% + 8px) 0; }
 /* Rows are named explicitly: the certificate leaders also live in the half's grid and must not shift auto-placement. */
