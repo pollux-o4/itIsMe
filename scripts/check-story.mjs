@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { plainText } from '../src/lib/emphasis.ts';
+import { INVISIBLE_MARKS } from '../src/lib/typography.ts';
 const p = JSON.parse(readFileSync("src/data/portfolio.json", "utf8"));
 const html = readFileSync("dist/index.html", "utf8");
-const readable = html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, '');
+const readable = html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(INVISIBLE_MARKS, '').replace(/\s+/g, '');
 const includesText = value => readable.includes(plainText(value).replace(/\s+/g, ''));
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
 assert.equal(ids.length, new Set(ids).size, "Duplicate page IDs");

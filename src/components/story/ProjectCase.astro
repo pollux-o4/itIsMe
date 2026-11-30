@@ -52,7 +52,7 @@ const story = [
             <div class="evidence-claim">
               <span class="evidence-no">{label}</span>
               <h3><Emphasis text={item.claim}/></h3>
-              <p>{item.why}</p>
+              <p><Emphasis text={item.why}/></p>
             </div>
             <div class="evidence-picture">
               {Visual ? <Visual/> : item.figure && <Exhibit figure={item.figure} label={label}/>}

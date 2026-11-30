@@ -198,7 +198,7 @@
 /* Release state, said twice: the ring (solid signal = serving now, dashed grey = shipped then taken down) and a caption. */
 .tile.is-live .tile-media { box-shadow: 0 0 0 2px var(--signal); }
 .tile.is-ended .tile-media { outline: 1.5px dashed var(--muted); outline-offset: 2px; }
-.tile-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; font-size: 12px; font-weight: 650; line-height: 1.3; color: var(--ink); word-break: keep-all; }
+.tile-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; font-size: 12px; font-weight: 650; line-height: 1.3; color: var(--ink); word-break: keep-all; hyphens: manual; overflow-wrap: normal; }
 /* Linked tiles lift on hover and focus, the affordance Apple uses for tappable media. */
 a.tile-body:hover .tile-media, a.tile-body:focus-visible .tile-media { translate: 0 -3px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent), 0 10px 22px -10px rgb(0 0 0 / 0.35); }
 .tile.is-live a.tile-body:hover .tile-media, .tile.is-live a.tile-body:focus-visible .tile-media { box-shadow: 0 0 0 2px var(--signal), 0 10px 22px -10px rgb(0 0 0 / 0.35); }
