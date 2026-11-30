@@ -1,7 +1,7 @@
 ---
 import { SHELL, columns } from '../../lib/layout-sizes';
 import StorySection from './parts/StorySection.astro';
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { portfolio } from '../../lib/portfolio';
 import site from '../../data/site.json';
 import siteQr from '../../assets/site-qr.svg?raw';
@@ -54,7 +54,6 @@ const siteUrl = new URL(import.meta.env.BASE_URL, Astro.site).href.replace('http
         </dl>
       </div>
     </div>
-    <a class="hero-scroll" href="#work"><ArrowDown size={18} aria-hidden="true"/>세 가지 질문으로 보기</a>
   </div>
 </section>
 

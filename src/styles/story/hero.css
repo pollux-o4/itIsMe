@@ -137,21 +137,6 @@
   letter-spacing: -0.02em;
 }
 .hero-stats dt { font-size: 13px; line-height: 1.5; color: var(--muted); }
-.hero-scroll {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: clamp(40px, calc(var(--fit) * 5), 72px);
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-  transition: color 200ms ease;
-}
-.hero-scroll:hover { color: var(--ink); }
-.hero-scroll svg { animation: nudge 2.4s ease-in-out 2s 3; }
-@keyframes nudge { 50% { transform: translateY(4px); } }
 
 /* Index: questions on the left, a fixed preview slot on the right (SPEC 2.6, 4.3). */
 .index { padding-bottom: var(--chapter-pad); }
@@ -329,5 +314,4 @@
   .hero-about { gap: 10px; margin-top: clamp(16px, calc(var(--fit) * 1.9), 56px); }
   .about-motivation { line-height: 1.7; }
   .hero-stats { margin-top: clamp(16px, calc(var(--fit) * 1.9), 56px); }
-  .hero-scroll { margin-top: clamp(20px, calc(var(--fit) * 1.9), 56px); }
 }
