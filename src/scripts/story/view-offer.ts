@@ -7,6 +7,7 @@ import { reducedMotion } from './shared/media';
 // Sheets come with full screen where the device allows it, since a click is the only moment a browser grants it.
 const SEEN = 'itisme:view-offer';
 const DELAY = 1800; // ms after load, once the opening has settled
+const SHOWN = 3000; // ms on screen before it closes by itself; paused while the pointer or focus is on it (WCAG 2.2.1)
 
 export function initializeViewOffer(signal: AbortSignal) {
   try { if (localStorage.getItem(SEEN) || storedChoice(VIEW)) return; } catch { return; }
@@ -31,9 +32,19 @@ export function initializeViewOffer(signal: AbortSignal) {
   offer.querySelector('.view-offer-flow')!.addEventListener('click', () => { choosePreference(VIEW, 'flow'); dismiss(); }, { signal });
   offer.querySelector('.view-offer-skip')!.addEventListener('click', dismiss, { signal });
 
+  // Closing by itself counts as seen: the view button keeps the same choice for later.
+  let closing = 0;
+  const countDown = () => { clearTimeout(closing); closing = window.setTimeout(dismiss, SHOWN); };
+  const hold = () => clearTimeout(closing);
+  offer.addEventListener('pointerenter', hold, { signal });
+  offer.addEventListener('focusin', hold, { signal });
+  offer.addEventListener('pointerleave', () => { if (!offer.contains(document.activeElement)) countDown(); }, { signal });
+  offer.addEventListener('focusout', event => { if (!offer.contains(event.relatedTarget as Node)) countDown(); }, { signal });
+
   const timer = setTimeout(() => {
     document.body.append(offer);
     requestAnimationFrame(() => offer.classList.add('is-visible'));
+    countDown();
   }, DELAY);
-  signal.addEventListener('abort', () => { clearTimeout(timer); offer.remove(); });
+  signal.addEventListener('abort', () => { clearTimeout(timer); clearTimeout(closing); offer.remove(); });
 }

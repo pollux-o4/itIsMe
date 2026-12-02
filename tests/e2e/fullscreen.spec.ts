@@ -42,3 +42,13 @@ test('the first-visit bar chooses the view once', async ({ page }, testInfo) => 
   await page.locator('.view-trigger').click();
   await expect(page.locator('[data-choices="view"] [data-choice="flow"]')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('the first-visit bar closes by itself after three seconds', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-1440', 'Timing needs one project.');
+  await page.goto('./');
+  await expect(page.locator('.view-offer')).toBeVisible();
+  await expect(page.locator('.view-offer')).toHaveCount(0, { timeout: 5000 });
+  await page.reload();
+  await page.waitForTimeout(2400);
+  await expect(page.locator('.view-offer')).toHaveCount(0);
+});
