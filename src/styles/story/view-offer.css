@@ -1,0 +1,60 @@
+/* First-visit view offer: a quiet pill at the bottom edge that rises in once and never blocks the page. */
+.view-offer {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 20px;
+  border-radius: 999px;
+  background: rgb(var(--scrim) / 0.88);
+  color: rgb(var(--glass-ink));
+  box-shadow: 0 18px 40px -16px rgb(var(--scrim) / 0.55);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  translate: -50% 16px;
+  transition: opacity 300ms ease, translate 520ms var(--spring);
+}
+.view-offer.is-visible { opacity: 1; translate: -50% 0; }
+.view-offer p { min-width: 0; font-size: 14px; line-height: 1.4; text-wrap: balance; word-break: keep-all; }
+.view-offer-sheet {
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgb(var(--glass-ink));
+  color: rgb(var(--scrim));
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  flex: none;
+  transition: scale 200ms ease;
+}
+.view-offer-sheet:active, .view-offer-flow:active { scale: 0.96; }
+.view-offer-flow {
+  padding: 10px 16px;
+  border: 1px solid rgb(var(--glass-ink) / 0.32);
+  border-radius: 999px;
+  color: rgb(var(--glass-ink));
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+  transition: scale 200ms ease;
+}
+.view-offer-sheet small { margin-left: 6px; font-size: 12px; font-weight: 500; opacity: 0.7; }
+.view-offer-skip { flex: none; width: 36px; height: 36px; background: none; }
+/* Narrow screens: the sentence takes its own line so the button keeps one line. */
+@media screen and (max-width: 599px) {
+  /* Pinned by both edges: a centred fixed box wider than half the screen widens the mobile layout viewport. */
+  .view-offer { display: grid; grid-template-columns: minmax(0, 1fr) auto; left: 12px; right: 12px; width: auto; max-width: none; translate: 0 16px; bottom: 12px; padding: 14px 8px 8px 18px; border-radius: 20px; row-gap: 8px; }
+  .view-offer p { grid-column: 1; }
+  .view-offer-skip { grid-column: 2; grid-row: 1; align-self: start; margin-top: -6px; }
+  .view-offer-sheet, .view-offer-flow { grid-column: 1 / -1; justify-self: stretch; }
+  .view-offer.is-visible { translate: 0 0; }
+}
+@media screen and (prefers-reduced-motion: reduce) and (not (max-width: 599px)) { .view-offer { translate: -50% 0; transition: opacity 120ms linear; } }
+@media print { .view-offer { display: none; } }
+@media screen and (prefers-reduced-motion: reduce) and (max-width: 599px) { .view-offer { translate: 0 0; transition: opacity 120ms linear; } }

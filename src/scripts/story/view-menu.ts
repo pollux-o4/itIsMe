@@ -72,7 +72,8 @@ export function initializeViewMenu(signal: AbortSignal) {
   };
   const pointerOrKey = (event: MouseEvent) => event.detail === 0 ? 'keyboard' : 'pointer';
 
-  trigger.addEventListener('click', () => setOpen(!menu.classList.contains('is-open')), { signal });
+  // Rendered on opening too: the first-visit offer may have chosen a view since.
+  trigger.addEventListener('click', () => { render(); setOpen(!menu.classList.contains('is-open')); }, { signal });
   // A choice is one decision: the panel closes on it, the way a menu does.
   menu.addEventListener('click', event => {
     const option = (event.target as Element).closest<HTMLElement>('[data-choice]');

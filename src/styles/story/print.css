@@ -2,7 +2,7 @@
 @media print {
   @page { size: 1600px 900px; margin: 0; }
   .story-body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .masthead, .reading-progress, .skip-link, .work-preview, .contact-actions, .print-status, .fullscreen-offer { display: none !important; }
+  .masthead, .reading-progress, .skip-link, .work-preview, .contact-actions, .print-status, .view-offer { display: none !important; }
   .story-body *, .story-body *::before, .story-body *::after { animation: none !important; transition: none !important; }
   .story-main > [data-chapter] { content-visibility: visible !important; }
   .hero-title .line > span, .case-title .line > span { transform: none !important; }
