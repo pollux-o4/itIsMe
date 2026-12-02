@@ -5,8 +5,12 @@
 export interface Mark { x: number; y: number; w: number; h: number }
 export type BadgeSide = 'left' | 'right' | 'top' | 'bottom';
 
-/** The badge (case.css --badge) as a share of the narrowest frame it is drawn on (~240px on a 320px phone). */
-export const BADGE_SPAN = 20 / 240;
+/** The number's diameter; Exhibit.astro hands it to CSS as --badge, so the drawing and the collision rule share it. */
+export const BADGE_PX = 20;
+/** The narrowest frame a figure is drawn on (~240px on a 320px phone). */
+const NARROWEST_FRAME_PX = 240;
+/** The badge as a share of that frame: numbers this far apart never touch on any frame. */
+export const BADGE_SPAN = BADGE_PX / NARROWEST_FRAME_PX;
 
 /** Gaps from the mark to each picture edge, in picture-width units. */
 export const edgeGaps = (mark: Mark, ratio: number): Record<BadgeSide, number> => ({

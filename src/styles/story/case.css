@@ -271,7 +271,7 @@
 .exhibit-frame.mat-top { margin-top: var(--mark-reach); }
 .exhibit-frame.mat-bottom { margin-bottom: var(--mark-reach); }
 .exhibit-mark b {
-  --badge: 20px;
+  /* --badge comes from lib/mark-badges.ts on each mark. */
   position: absolute;
   display: grid;
   place-items: center;

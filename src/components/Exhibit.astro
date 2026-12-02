@@ -2,7 +2,7 @@
 import PortfolioImage from './PortfolioImage.astro';
 import { FRAME_PAD, SHELL, columns } from '../lib/layout-sizes';
 import type { Project } from '../lib/portfolio-schema';
-import { badgeSides, edgeGaps } from '../lib/mark-badges';
+import { BADGE_PX, badgeSides, edgeGaps } from '../lib/mark-badges';
 type Figure = NonNullable<Project['evidence'][number]['figure']>;
 interface Props { figure: Figure; label: string }
 const { figure: f, label } = Astro.props;
@@ -11,7 +11,8 @@ const ratio = f.width / f.height;
 const sides = badgeSides(f.marks, ratio);
 // Each mark's gaps to the picture edges (width units) place its number in CSS; a frame with a number above or
 // below it keeps that margin clear.
-const markVars = f.marks.map(mark => Object.entries(edgeGaps(mark, ratio)).map(([side, gap]) => `--gap-${side}:${gap.toFixed(4)}`).join(';'));
+// Carried on the mark itself, so the viewer's clone keeps them.
+const markVars = f.marks.map(mark => [`--badge:${BADGE_PX}px`, ...Object.entries(edgeGaps(mark, ratio)).map(([side, gap]) => `--gap-${side}:${gap.toFixed(4)}`)].join(';'));
 const mats = { 'mat-top': sides.includes('top'), 'mat-bottom': sides.includes('bottom') };
 // The frame's inputs for CSS (text-size cap, ratio) and the viewer; optional measurements fall back in CSS.
 const frameVars = Object.entries({
