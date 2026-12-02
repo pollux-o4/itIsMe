@@ -16,7 +16,7 @@
 .case-index {
   grid-column: 1 / span 3;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-micro);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -35,7 +35,7 @@
   grid-row: 2;
   margin-top: 6px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-micro);
   letter-spacing: 0.06em;
   color: var(--muted);
 }
@@ -46,7 +46,7 @@
   justify-self: end;
   align-self: start;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-micro);
   letter-spacing: 0.06em;
   padding-bottom: 2px;
   border-bottom: 1px solid currentColor;
@@ -80,7 +80,7 @@
 }
 .case-name span {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-micro);
   font-weight: 500;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -113,7 +113,7 @@
 .case-visual figcaption {
   margin-top: 16px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-micro);
   letter-spacing: 0.04em;
   text-align: right;
   color: var(--muted);
@@ -143,7 +143,7 @@
   gap: 10px;
   padding: 12px 16px 12px;
   border-bottom: 1px solid rgb(238 235 228 / 0.16);
-  font-size: 13px;
+  font-size: var(--t-micro-plus);
   font-weight: 620;
   letter-spacing: -0.01em;
 }
@@ -161,7 +161,7 @@
 /* The thirty-second brief: three answers in one band. */
 .case-brief {
   display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr;
+  grid-template-columns: 1.4fr 1fr 1fr;
   margin-top: clamp(40px, calc(var(--fit) * 5), 72px);
   border-block: 1px solid var(--line-strong);
 }
@@ -169,7 +169,7 @@
 .case-brief > div + div { padding-left: clamp(16px, calc(var(--fit) * 2), 28px); border-left: 1px solid var(--line); }
 .case-brief dt {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-micro);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -184,10 +184,12 @@
 /* The result is the row's one lead; role and approach read as plain context. */
 .brief-result dd { font-size: var(--t-head); font-weight: 760; }
 .case-brief > div:not(.brief-result) .key-phrase { background: none; }
+/* The introduction is a sentence to read, not a label: body weight. */
+.brief-intro dd { font-weight: 400; line-height: 1.7; color: var(--ink-soft); }
 .brief-result small {
   display: block;
   margin-top: 6px;
-  font-size: 14px;
+  font-size: var(--t-small);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--muted);
@@ -197,7 +199,7 @@
   padding: 3px 11px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--t-micro-plus);
   font-weight: 560;
   line-height: 1.5;
 }
@@ -218,12 +220,12 @@
   border-radius: clamp(18px, calc(var(--fit) * 2), 28px);
   background: var(--paper-deep);
 }
-.evidence + .evidence { margin-top: clamp(16px, calc(var(--fit) * 1.4), 20px); }
+.evidence-list > li + li { margin-top: clamp(16px, calc(var(--fit) * 1.4), 20px); }
 .evidence-claim { grid-column: 1 / span 4; align-self: start; }
 /* A quiet index, not a badge: the signal stays for the marks that point at the proof. */
 .evidence-no {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-micro);
   letter-spacing: 0.08em;
   color: var(--muted);
 }
@@ -259,44 +261,57 @@
   border-radius: 6px;
   box-shadow: 0 0 0 4px rgb(255 77 26 / 0.18);
 }
+/*
+  The number sits in the margin beside the picture, on the edge nearest its mark and level with the mark's
+  centre along it, so it covers nothing in the picture (edge choice: lib/mark-badges.ts). --gap-* are the
+  mark's distances to each picture edge in picture widths; the number reaches --mark-reach past that edge,
+  into the tile padding or a cleared margin (.mat-top / .mat-bottom) on the page and the viewer's mat.
+*/
+.exhibit-frame { container-type: inline-size; }
+.exhibit-frame.mat-top { margin-top: var(--mark-reach); }
+.exhibit-frame.mat-bottom { margin-bottom: var(--mark-reach); }
 .exhibit-mark b {
+  --badge: 20px;
   position: absolute;
-  top: -14px;
-  left: -14px;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--badge);
+  height: var(--badge);
   border-radius: 50%;
   background: var(--signal);
   color: #141311;
-  font-size: 14px;
+  font-size: var(--t-micro);
   font-weight: 800;
   line-height: 1;
 }
+.badge-left b, .badge-right b { top: calc(50% - var(--badge) / 2); }
+.badge-top b, .badge-bottom b { left: calc(50% - var(--badge) / 2); }
+.badge-left b { left: calc(var(--gap-left) * -100cqw - var(--mark-reach)); }
+.badge-right b { right: calc(var(--gap-right) * -100cqw - var(--mark-reach)); }
+.badge-top b { top: calc(var(--gap-top) * -100cqw - var(--mark-reach)); }
+.badge-bottom b { bottom: calc(var(--gap-bottom) * -100cqw - var(--mark-reach)); }
 .exhibit figcaption { margin-top: 16px; font-family: var(--sans); letter-spacing: 0; }
 .exhibit-caption { font-size: 17px; font-weight: 680; line-height: 1.5; color: var(--ink); }
 .exhibit-caption span { display: none; }
 .exhibit-keys { display: grid; gap: 8px; margin-top: 12px; }
-.exhibit-keys li { display: flex; align-items: baseline; gap: 10px; font-size: 15px; line-height: 1.55; color: var(--ink-soft); }
+.exhibit-keys li { display: flex; align-items: start; gap: 10px; font-size: 15px; line-height: 1.55; color: var(--ink-soft); }
+/* The badge is exactly one line box of its label, so it centres on the first line at any text size. */
 .exhibit-keys b {
   flex: none;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 1lh;
+  height: 1lh;
   border-radius: 50%;
   background: var(--signal);
   color: #141311;
-  font-size: 12px;
   font-weight: 800;
-  transform: translateY(3px);
 }
 .exhibit-source {
   display: inline-block;
   margin-top: 12px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-micro);
   color: var(--muted);
 }
 
@@ -309,7 +324,7 @@
 }
 .case-share h3 {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-micro);
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -370,18 +385,16 @@
 summary:hover strong { color: var(--signal-ink); }
 .disclosure-content { padding-bottom: clamp(32px, calc(var(--fit) * 4), 64px); }
 
-.case-story { border-top: 1px solid var(--line); }
-.case-story li {
+.case-next {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--gap);
+  margin-top: clamp(32px, calc(var(--fit) * 4), 56px);
   padding: clamp(18px, calc(var(--fit) * 2), 28px) 0;
-  border-bottom: 1px solid var(--line);
+  border-block: 1px solid var(--line);
 }
-.story-no { grid-column: 1; font-family: var(--serif); font-style: italic; font-size: 18px; line-height: 1.6; color: var(--muted); }
-.case-story h3 { grid-column: 2 / span 8; font-size: var(--t-head); font-weight: 760; letter-spacing: -0.03em; line-height: 1.5; }
-.case-story p { grid-column: 2 / span 8; font-size: var(--t-body); line-height: 1.85; color: var(--ink-soft); }
-.case-story .is-next h3 { color: var(--ink); }
+.case-next h3 { grid-column: 1 / span 3; font-size: var(--t-head); font-weight: 760; letter-spacing: -0.03em; line-height: 1.5; }
+.case-next p { grid-column: 4 / span 8; font-size: var(--t-body); line-height: 1.85; color: var(--ink-soft); }
 
 .facts {
   display: grid;
@@ -391,7 +404,7 @@ summary:hover strong { color: var(--signal-ink); }
 }
 .facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; border-top: 1px solid var(--line); padding-top: 14px; }
 .facts dd { font-family: var(--serif); font-size: var(--t-title); line-height: 1; letter-spacing: -0.02em; }
-.facts dt { font-size: 13px; color: var(--muted); }
+.facts dt { font-size: var(--t-micro-plus); color: var(--muted); }
 .detail-text {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -402,7 +415,7 @@ summary:hover strong { color: var(--signal-ink); }
 .detail-text p { margin-top: 10px; font-size: 16px; line-height: 1.8; color: var(--ink-soft); }
 .case-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: clamp(32px, calc(var(--fit) * 4), 48px); }
 
-@media (max-width: 1099px) {
+@media screen and (max-width: 1099px) {
   .case-brief { grid-template-columns: 1fr 1fr; }
   .brief-result { grid-column: 1 / -1; padding-left: 0 !important; border-left: 0 !important; border-top: 1px solid var(--line); }
   .evidence-claim, .evidence-picture { grid-column: 1 / -1; }
@@ -421,15 +434,14 @@ summary:hover strong { color: var(--signal-ink); }
   .case-visual-safety .visual-back { width: 48%; }
   .case-visual-safety .visual-front { width: 62%; bottom: 0; }
 }
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   .case-index { grid-column: 1 / span 6; }
   .case-source { grid-column: 7 / -1; grid-row: 1; }
   .case-brief { grid-template-columns: 1fr; }
   .case-brief > div { padding-right: 0; }
   .case-brief > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
-  .exhibit-mark b { width: 24px; height: 24px; top: -12px; left: -12px; font-size: 12px; }
-  .case-story li { grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; row-gap: 6px; }
-  .case-story h3, .case-story p { grid-column: 2; }
+  .case-next { row-gap: 6px; }
+  .case-next h3, .case-next p { grid-column: 1 / -1; }
   .case-disclosure > summary { grid-template-columns: minmax(0, 1fr) 48px; row-gap: 4px; }
   .case-disclosure > summary .label, .case-disclosure > summary strong { grid-column: 1; }
   .case-disclosure > summary .disclosure-sign { grid-column: 2; grid-row: 1 / span 2; }
@@ -441,7 +453,7 @@ summary:hover strong { color: var(--signal-ink); }
   Desktop reading: every exhibit fits one screen (its frame shrinks by its own ratio,
   so the numbered marks stay on target) and the claim rides along beside it.
 */
-@media (min-width: 1100px) {
+@media print, (min-width: 1100px) {
   .exhibit-frame { max-width: min(var(--frame-cap), calc((var(--screen-room) - 2 * var(--tile-pad)) * var(--ratio))); }
   /*
     One reading path: claim, then its numbered keys, in the left column; the picture

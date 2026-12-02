@@ -20,6 +20,9 @@ function createDialog() {
   return { dialog, stage: dialog.querySelector<HTMLElement>('.viewer-stage')!, text: dialog.querySelector<HTMLElement>('.viewer-text')! };
 }
 
+// Each picture's named zoom control sits in its caption (Exhibit.astro).
+const zoomButton = (frame?: HTMLElement) => frame?.closest('figure')?.querySelector<HTMLElement>('.exhibit-zoom');
+
 const hintText = () => finePointer().matches
   ? '휠로 확대 · 끌어서 이동 · 더블클릭으로 원래 크기'
   : '두 손가락으로 확대 · 두 번 탭해 원래 크기';
@@ -39,9 +42,11 @@ export function initializeExhibitViewer(signal: AbortSignal) {
 
   const fit = () => {
     if (!current) return;
-    const room = { width: innerWidth * EDGE, height: innerHeight * EDGE - CAPTION_ROOM };
+    const mat = current.marked ? 2 * parseFloat(getComputedStyle(stage).getPropertyValue('--mark-reach')) : 0;
+    const room = { width: innerWidth * EDGE - mat, height: innerHeight * EDGE - CAPTION_ROOM - mat };
     const box = fitRatio(room, current.ratio, current.sourceWidth * UPSCALE || Infinity);
-    Object.assign(stage.style, { width: `${box.width}px`, height: `${box.height}px` });
+    stage.classList.toggle('is-marked', current.marked);
+    Object.assign(stage.style, { width: `${box.width + mat}px`, height: `${box.height + mat}px` });
     text.style.width = `${Math.max(box.width, Math.min(TEXT_MIN, innerWidth - 48))}px`;
   };
   // FLIP: the stage is laid out at its final box, then animated from the tile's box.
@@ -88,7 +93,7 @@ export function initializeExhibitViewer(signal: AbortSignal) {
     dialog.classList.remove('is-closing');
     unlock?.();
     unlock = undefined;
-    current?.frame.querySelector<HTMLElement>('.exhibit-zoom')?.focus({ preventScroll: true });
+    zoomButton(current?.frame)?.focus({ preventScroll: true });
     current = null;
     closing = false;
   }, { signal });
@@ -101,5 +106,8 @@ export function initializeExhibitViewer(signal: AbortSignal) {
     close();
   }, { signal });
   addEventListener('resize', fit, { signal });
-  for (const frame of frames) frame.addEventListener('click', () => open(frame), { signal });
+  for (const frame of frames) {
+    frame.addEventListener('click', () => open(frame), { signal });
+    zoomButton(frame)?.addEventListener('click', () => open(frame), { signal });
+  }
 }

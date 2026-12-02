@@ -2,10 +2,17 @@
 import PortfolioImage from './PortfolioImage.astro';
 import { FRAME_PAD, SHELL, columns } from '../lib/layout-sizes';
 import type { Project } from '../lib/portfolio-schema';
+import { badgeSides, edgeGaps } from '../lib/mark-badges';
 type Figure = NonNullable<Project['evidence'][number]['figure']>;
 interface Props { figure: Figure; label: string }
 const { figure: f, label } = Astro.props;
 const pct = (value: number) => `${(value * 100).toFixed(2)}%`;
+const ratio = f.width / f.height;
+const sides = badgeSides(f.marks, ratio);
+// Each mark's gaps to the picture edges (width units) place its number in CSS; a frame with a number above or
+// below it keeps that margin clear.
+const markVars = f.marks.map(mark => Object.entries(edgeGaps(mark, ratio)).map(([side, gap]) => `--gap-${side}:${gap.toFixed(4)}`).join(';'));
+const mats = { 'mat-top': sides.includes('top'), 'mat-bottom': sides.includes('bottom') };
 // The frame's inputs for CSS (text-size cap, ratio) and the viewer; optional measurements fall back in CSS.
 const frameVars = Object.entries({
   'aspect-ratio': `${f.width}/${f.height}`,
@@ -20,16 +27,13 @@ const stage = `(${SHELL} - 2 * ${FRAME_PAD})`;
 const sizes = `(max-width: 1099px) min(${legible}, calc(${stage})), min(${legible}, calc(${columns(2, 3, stage)}), calc((100svh - 212px - 2 * ${FRAME_PAD}) * ${f.width / f.height}))`;
 ---
 <figure class="exhibit">
-  <div class="exhibit-frame" style={frameVars}>
+  <div class:list={['exhibit-frame', mats]} style={frameVars}>
     <PortfolioImage name={f.image} width={f.width} alt={f.alt} sizes={sizes}/>
     {f.marks.map((mark, i) => (
-      <span class="exhibit-mark" style={`left:${pct(mark.x)};top:${pct(mark.y)};width:${pct(mark.w)};height:${pct(mark.h)}`} aria-hidden="true">
+      <span class={`exhibit-mark badge-${sides[i]}`} style={`left:${pct(mark.x)};top:${pct(mark.y)};width:${pct(mark.w)};height:${pct(mark.h)};${markVars[i]}`} aria-hidden="true">
         <b>{i + 1}</b>
       </span>
     ))}
-    <button type="button" class="exhibit-zoom" aria-haspopup="dialog" aria-label={`${label} 크게 보기`}>
-      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 2h4v4M6 14H2v-4M14 2 9.5 6.5M2 14l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </button>
   </div>
   <figcaption>
     <p class="exhibit-caption"><span>{label}</span>{f.caption}</p>
@@ -38,6 +42,13 @@ const sizes = `(max-width: 1099px) min(${legible}, calc(${stage})), min(${legibl
         {f.marks.map((mark, i) => <li><b aria-hidden="true">{i + 1}</b><span class="sr-only">표시 {i + 1}: </span>{mark.label}</li>)}
       </ol>
     )}
-    {f.page && <span class="exhibit-source">발표자료 p.{f.page}</span>}
+    {/* The picture is the zoom target too; this names it, always visible, beside the source and never on the picture. */}
+    <div class="exhibit-foot">
+      {f.page && <span class="exhibit-source">발표자료 p.{f.page}</span>}
+      <button type="button" class="exhibit-zoom" aria-haspopup="dialog" aria-label={`${label} 크게 보기`}>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 2h4v4M6 14H2v-4M14 2 9.5 6.5M2 14l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span aria-hidden="true">크게 보기</span>
+      </button>
+    </div>
   </figcaption>
 </figure>
