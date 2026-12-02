@@ -22,33 +22,26 @@ test('full screen comes back on the first click after a reload', async ({ page }
   expect(await on()).toBe(false);
 });
 
-// SPEC 4.1: the first visit asks once, sheets (with full screen) or scrolling; a choice or a close never asks again.
-test('the first-visit bar chooses the view once', async ({ page }, testInfo) => {
+// SPEC 4.1: every load offers the view at once, closes by itself after three seconds and points to the settings button.
+test('the view bar appears on every load, closes by itself and points to the settings', async ({ page }, testInfo) => {
   test.skip(!['chromium-1440', 'chromium-390'].includes(testInfo.project.name), 'One wide and one narrow screen.');
   const isSheet = () => page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType.startsWith('y'));
   await page.goto('./');
+  await expect(page.locator('.view-offer')).toBeVisible({ timeout: 1000 });
+  await expect(page.locator('.view-offer')).toBeHidden({ timeout: 4500 });
+  await expect(page.locator('.view-trigger.is-pointed')).toHaveCount(1);
+
+  await page.reload();
+  await page.locator('.view-offer').hover();
+  await page.waitForTimeout(3500);
+  await expect(page.locator('.view-offer')).toBeVisible();
   await page.locator('.view-offer-sheet').click();
   await expect.poll(isSheet).toBe(true);
-  await expect(page.locator('.view-offer')).toHaveCount(0);
   await page.evaluate(() => document.fullscreenElement && document.exitFullscreen());
-  await page.reload();
-  await page.waitForTimeout(2400);
-  await expect(page.locator('.view-offer')).toHaveCount(0);
 
-  await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.locator('.view-offer-flow').click();
   await expect.poll(isSheet).toBe(false);
   await page.locator('.view-trigger').click();
-  await expect(page.locator('[data-choices="view"] [data-choice="flow"]')).toHaveAttribute('aria-pressed', 'true');
-});
-
-test('the first-visit bar closes by itself after three seconds', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'chromium-1440', 'Timing needs one project.');
-  await page.goto('./');
-  await expect(page.locator('.view-offer')).toBeVisible();
-  await expect(page.locator('.view-offer')).toHaveCount(0, { timeout: 5000 });
-  await page.reload();
-  await page.waitForTimeout(2400);
-  await expect(page.locator('.view-offer')).toHaveCount(0);
+  await expect(page.locator('.view-panel [data-choices="view"] [data-choice="flow"]')).toHaveAttribute('aria-pressed', 'true');
 });

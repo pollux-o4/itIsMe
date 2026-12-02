@@ -3,6 +3,7 @@ import { site, url, asset } from '../lib/content';
 import { portfolio } from '../lib/portfolio';
 import '../styles/story.css';
 import PortfolioImage from '../components/PortfolioImage.astro';
+import ViewOffer from '../components/story/parts/ViewOffer.astro';
 import { criticalFonts } from '../lib/fonts';
 import numberFont from '../assets/fonts/instrument-serif-italic.woff2?url';
 import { Copy, Check, ArrowUpRight, Settings, X, RectangleHorizontal, MoveVertical, Maximize, Monitor, Sun, Moon } from 'lucide-react';
@@ -56,6 +57,7 @@ const fonts = criticalFonts([portfolio.name, portfolio.english, portfolio.role, 
     </div>
   </header>
   <main id="main" class="story-main" tabindex="-1"><slot/></main>
+  <ViewOffer/>
   <footer class="contact is-night" id="contact" data-chapter aria-labelledby="contact-title">
     <div class="slide"><div class="shell">
       <p class="label">연락처</p>

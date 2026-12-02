@@ -44,7 +44,7 @@
   flex: none;
   transition: scale 200ms ease;
 }
-.view-offer-sheet small { margin-left: 6px; font-size: 12px; font-weight: 500; opacity: 0.7; }
+.view-offer-sheet small, .view-offer-flow small { margin-left: 6px; font-size: 12px; font-weight: 500; opacity: 0.7; }
 .view-offer-skip { flex: none; width: 36px; height: 36px; background: none; }
 /* Narrow screens: the sentence takes its own line so the button keeps one line. */
 @media screen and (max-width: 599px) {
@@ -58,3 +58,11 @@
 @media screen and (prefers-reduced-motion: reduce) and (not (max-width: 599px)) { .view-offer { translate: -50% 0; transition: opacity 120ms linear; } }
 @media print { .view-offer { display: none; } }
 @media screen and (prefers-reduced-motion: reduce) and (max-width: 599px) { .view-offer { translate: 0 0; transition: opacity 120ms linear; } }
+.view-offer p small { display: block; margin-top: 2px; font-size: 12px; opacity: 0.72; }
+/* When the bar closes, the settings button rings twice: the same choice lives there. */
+.view-trigger.is-pointed { animation: view-pointed 1.4s var(--ease-out) 2; }
+@keyframes view-pointed {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 70%, transparent); }
+  100% { box-shadow: 0 0 0 14px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .view-trigger.is-pointed { animation: none; outline: 2px solid var(--signal); outline-offset: 2px; } }
