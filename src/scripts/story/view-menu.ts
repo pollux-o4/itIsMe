@@ -1,6 +1,5 @@
 import { MEDIA } from '../../lib/sheet';
 import { THEME, VIEW, applyPreference, choosePreference, storedChoice, type Preference } from '../../lib/preferences';
-import { finePointer } from './shared/media';
 
 // The masthead's one reading-settings button (SPEC 4.1): view (ADR-0002), theme and full screen, in a panel
 // it grows into. Each choice group is one strategy over a stored preference; the menu only routes events.
@@ -21,10 +20,9 @@ export function initializeViewMenu(signal: AbortSignal) {
   const root = document.documentElement;
   const trigger = menu.querySelector<HTMLButtonElement>('.view-trigger')!;
   const fullscreen = menu.querySelector<HTMLButtonElement>('[data-fullscreen-toggle]')!;
-  const choosable = matchMedia(MEDIA.choosable);
   const automatic = matchMedia(MEDIA.sheet);
   const dark = matchMedia(THEME.system!.query);
-  const canFullscreen = () => Boolean(root.requestFullscreen) && finePointer().matches;
+  const canFullscreen = () => Boolean(root.requestFullscreen);
 
   // The chapter being read stays in place across a view switch, since sheets and flow have different heights.
   const keepPlace = (change: () => void) => {
@@ -37,12 +35,9 @@ export function initializeViewMenu(signal: AbortSignal) {
   const groups: Record<string, ChoiceGroup> = {
     view: {
       preference: VIEW,
-      available: () => choosable.matches,
-      // Mirrors the variant table in sheet.ts: a chosen sheet needs a screen that can take it.
-      pressed: () => {
-        const chosen = storedChoice(VIEW);
-        return chosen === 'flow' ? 'flow' : chosen === 'sheet' ? (choosable.matches ? 'sheet' : 'flow') : automatic.matches ? 'sheet' : 'flow';
-      },
+      // Any screen may choose sheets (ADR-0002); without a choice the screen decides.
+      available: () => true,
+      pressed: () => storedChoice(VIEW) ?? (automatic.matches ? 'sheet' : 'flow'),
       choose: option => keepPlace(() => choosePreference(VIEW, option as 'sheet' | 'flow')),
     },
     theme: {
@@ -88,7 +83,12 @@ export function initializeViewMenu(signal: AbortSignal) {
   }, { signal });
   fullscreen.addEventListener('click', event => {
     setOpen(false, pointerOrKey(event));
-    (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen({ navigationUI: 'hide' })).catch(() => {});
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+    // Sheets are landscape: a phone holding them turns to landscape where the browser allows it (Android); elsewhere the reader turns it.
+    const sheets = groups.view.pressed() === 'sheet';
+    root.requestFullscreen({ navigationUI: 'hide' })
+      .then(() => sheets ? (screen.orientation as ScreenOrientation & { lock?(o: string): Promise<void> }).lock?.('landscape') : undefined)
+      .catch(() => {});
   }, { signal });
 
   // A system theme change applies only while the reader has not chosen one.
@@ -98,7 +98,6 @@ export function initializeViewMenu(signal: AbortSignal) {
   addEventListener('afterprint', () => applyPreference(THEME), { signal });
 
   document.addEventListener('fullscreenchange', render, { signal });
-  choosable.addEventListener('change', render, { signal });
   automatic.addEventListener('change', render, { signal });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && menu.classList.contains('is-open')) setOpen(false, 'keyboard');

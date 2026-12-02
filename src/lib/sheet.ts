@@ -38,10 +38,6 @@ export const FLOW_CONDITIONS = [
   `(max-aspect-ratio: ${MIN_ASPECT.width * 1000 - 1}/${MIN_ASPECT.height * 1000})`,
 ] as const;
 
-/** Any landscape screen: a reader may choose sheets here even below MIN_VIEWPORT (ADR-0002). */
-export const CHOOSABLE_CONDITIONS = [SHEET_CONDITIONS[2]] as const;
-const NOT_CHOOSABLE_CONDITIONS = [FLOW_CONDITIONS[2]] as const;
-
 const all = (conditions: readonly string[]) => `screen and ${conditions.join(' and ')}`;
 const any = (conditions: readonly string[]) => conditions.map(condition => `screen and ${condition}`).join(', ');
 
@@ -53,18 +49,17 @@ const CHOSEN = (view: View) => `[${VIEW.attribute}="${view}"]`;
 
 /**
  * When each named media condition holds, as (gate on <html>, media query) pairs:
- * sheets show when automatic and the screen is large enough, or when chosen and the screen can take them;
+ * sheets show when automatic and the screen is large enough, or whenever the reader chooses them (any screen, ADR-0002);
  * flow is everything else. The build clones every `@media (--sheet)` / `(--flow)` block once per pair.
  */
 export const VARIANTS: Record<View, { gate: string; media: string }[]> = {
   sheet: [
     { gate: AUTO, media: all(SHEET_CONDITIONS) },
-    { gate: CHOSEN('sheet'), media: all(CHOOSABLE_CONDITIONS) },
+    { gate: CHOSEN('sheet'), media: 'screen' },
   ],
   flow: [
     { gate: AUTO, media: any(FLOW_CONDITIONS) },
     { gate: CHOSEN('flow'), media: 'screen' },
-    { gate: CHOSEN('sheet'), media: any(NOT_CHOOSABLE_CONDITIONS) },
   ],
 };
 
@@ -72,5 +67,4 @@ export const VARIANTS: Record<View, { gate: string; media: string }[]> = {
 export const MEDIA = {
   sheet: all(SHEET_CONDITIONS),
   flow: any(FLOW_CONDITIONS),
-  choosable: all(CHOOSABLE_CONDITIONS),
 } as const;

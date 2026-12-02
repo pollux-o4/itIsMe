@@ -74,7 +74,7 @@ test('at the smallest sheet viewport every visible text stays at the screen mini
   expect(small).toEqual([]);
 });
 
-// SPEC 4.1 / ADR-0002: the reader can choose the view; the choice survives a reload and is limited to screens that can take sheets.
+// SPEC 4.1 / ADR-0002: the reader can choose the view; the choice survives a reload on any screen.
 test('the view menu grows from its button, switches sheets and flow, and keeps the choice', async ({ page }) => {
   const isSheet = () => page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType.startsWith('y'));
   const trigger = page.locator('.view-trigger');
@@ -101,12 +101,15 @@ test('the view menu grows from its button, switches sheets and flow, and keeps t
   await page.locator('[data-choices="view"] [data-choice="flow"]').click();
   await expect.poll(isSheet).toBe(false);
 
-  // A chosen sheet never forces itself onto a portrait or narrow screen.
+  // A portrait screen may choose sheets too: each is fitted to the width and takes only its own height.
   await page.evaluate(() => localStorage.setItem('itisme:view', 'sheet'));
-  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  expect(await isSheet()).toBe(false);
-  await expect(page.locator('[data-choices="view"]')).toBeHidden();
+  await expect.poll(isSheet).toBe(true);
+  const sheet = await page.evaluate(() => document.querySelector('.slide')!.getBoundingClientRect());
+  expect(sheet.height).toBeLessThan(844 / 2);
+  await trigger.click();
+  await expect(page.locator('[data-choices="view"] [data-choice="sheet"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
 // A printer may impose narrow paper (A4 portrait minus margins is about 720px): paper still gets the desktop sheet,

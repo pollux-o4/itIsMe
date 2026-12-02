@@ -66,6 +66,12 @@
     scroll-snap-align: start;
   }
   .slide > .shell { zoom: var(--sheet-scale); }
+  /* A chosen sheet on a portrait screen is fitted to the width: each sheet takes only its own height, like a slide
+     viewer, the reader pinches to enlarge (so snapping only proposes), or goes full screen and turns the phone. */
+  @media (orientation: portrait) {
+    html { scroll-snap-type: y proximity; }
+    .slide { min-height: 0; }
+  }
   /* The first sheet starts below the masthead like every other one. */
   .hero { padding-top: var(--masthead); }
   /* Sheets are sized under the masthead, so it stays put instead of sliding away while reading down. */
