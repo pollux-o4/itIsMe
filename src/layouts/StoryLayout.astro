@@ -5,15 +5,9 @@ import '../styles/story.css';
 import PortfolioImage from '../components/PortfolioImage.astro';
 import { criticalFonts } from '../lib/fonts';
 import numberFont from '../assets/fonts/instrument-serif-italic.woff2?url';
-import { Copy, Check, ArrowUpRight } from 'lucide-react';
+import { Copy, Check, ArrowUpRight, Settings, X, RectangleHorizontal, MoveVertical, Maximize, Monitor, Sun, Moon } from 'lucide-react';
+import { restoreScript } from '../lib/preferences';
 const [first, ...rest] = portfolio.email.split('@');
-// Loose sheets get mixed up: every page says whose it is, and each case's pages say which case.
-const paperLabel = (text: string) => JSON.stringify(text.replace(/\s+/g, ' '));
-const printPages = `@media print {
-  @page { @bottom-left { content: ${paperLabel(`${portfolio.name} · ${new URL(url(), Astro.site).href.replace('https://', '').replace(/\/$/, '')}`)}; font-family: "Pretendard Variable", sans-serif; font-size: 8pt; color: #555; } }
-  ${portfolio.projects.map(project => `@page case-${project.id} { @top-left { content: ${paperLabel(`Case ${project.number} · ${project.cardTitle}`)}; font-family: "Pretendard Variable", sans-serif; font-size: 8pt; color: #555; } }
-  #${project.id} { page: case-${project.id}; }`).join('\n  ')}
-}`;
 const fonts = criticalFonts([portfolio.name, portfolio.english, portfolio.role, portfolio.headline, ...Object.values(portfolio.about), ...portfolio.projects.map(project => project.navigationLabel), ...portfolio.highlights.flatMap(item => [item.label, item.value]), '연락하기'].join(''));
 ---
 <!doctype html>
@@ -24,8 +18,9 @@ const fonts = criticalFonts([portfolio.name, portfolio.english, portfolio.role, 
   <link rel="icon" href={asset('/images/favicon.svg')}/><link rel="canonical" href={new URL(url(),Astro.site)}/>
   <link rel="preload" href={numberFont} as="font" type="font/woff2" crossorigin/>
   {fonts.map(href => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin/>)}
+  {/* The chosen view is set before first paint, so a reader who chose sheets never sees the page reflow. */}
+  <script is:inline set:html={restoreScript()}></script>
   <script type="application/ld+json" set:html={JSON.stringify({"@context":"https://schema.org","@type":"ProfilePage",mainEntity:{"@type":"Person",name:portfolio.name,jobTitle:portfolio.role,description:site.description,url:new URL(url(),Astro.site).href,sameAs:[site.github],alumniOf:{"@type":"CollegeOrUniversity",name:portfolio.education[0]?.title},knowsAbout:["Python","Machine learning","Computer vision","Next.js","FastAPI","Clinical data monitoring","Data quality assurance"]}}).replace(/</g,'\\u003c')}/>
-  <style is:inline set:html={printPages}></style>
 </head>
 <body class="story-body">
   <div class="reading-progress" aria-hidden="true"><span></span></div>
@@ -38,11 +33,31 @@ const fonts = criticalFonts([portfolio.name, portfolio.english, portfolio.role, 
       {portfolio.projects.map(project => <a href={`#${project.id}`}><span>{project.number}</span>{project.navigationLabel}</a>)}
       <a href="#archive"><span>+</span>다른 작업</a>
     </nav>
-    <a class="masthead-contact" href="#contact">연락하기</a>
+    <div class="masthead-actions">
+      {/* One button for every reading option; it grows into its panel (SPEC 4.1). Shown by script where an option applies. */}
+      <div class="view-menu" data-view-menu hidden>
+        <button type="button" class="view-trigger" aria-expanded="false" aria-controls="view-panel" aria-label="보기 설정">
+          <Settings className="view-icon-open" size={18} aria-hidden="true"/><X className="view-icon-close" size={18} aria-hidden="true"/>
+        </button>
+        <div class="view-panel" id="view-panel">
+          <div class="view-group" role="group" aria-label="보기 방식" data-choices="view">
+            <button type="button" class="view-option" data-choice="sheet" aria-pressed="false"><RectangleHorizontal size={16} aria-hidden="true"/>PPT 비율로 보기<small>16:9</small></button>
+            <button type="button" class="view-option" data-choice="flow" aria-pressed="false"><MoveVertical size={16} aria-hidden="true"/>세로 스크롤로 보기</button>
+          </div>
+          <div class="view-group view-segments" role="group" aria-label="테마" data-choices="theme">
+            <button type="button" class="view-option" data-choice="system" aria-pressed="false"><Monitor size={16} aria-hidden="true"/>시스템</button>
+            <button type="button" class="view-option" data-choice="light" aria-pressed="false"><Sun size={16} aria-hidden="true"/>라이트</button>
+            <button type="button" class="view-option" data-choice="dark" aria-pressed="false"><Moon size={16} aria-hidden="true"/>다크</button>
+          </div>
+          <button type="button" class="view-option" data-fullscreen-toggle aria-pressed="false"><Maximize size={16} aria-hidden="true"/><span>전체화면</span></button>
+        </div>
+      </div>
+      <a class="masthead-contact" href="#contact">연락하기</a>
+    </div>
   </header>
   <main id="main" class="story-main" tabindex="-1"><slot/></main>
   <footer class="contact is-night" id="contact" data-chapter aria-labelledby="contact-title">
-    <div class="shell">
+    <div class="slide"><div class="shell">
       <p class="label">연락처</p>
       <h2 id="contact-title" class="contact-title">읽어 주셔서<br/>감사합니다.</h2>
       <p class="contact-lede">다음 문제를 함께 풀고 싶습니다. 이메일로 편하게 연락 주세요.</p>
@@ -62,7 +77,7 @@ const fonts = criticalFonts([portfolio.name, portfolio.english, portfolio.role, 
         <span>© {new Date().getFullYear()} {portfolio.name}</span>
         <a href="#start">처음으로 ↑</a>
       </div>
-    </div>
+    </div></div>
   </footer>
     <script src="../scripts/story.ts"></script>
 </body>

@@ -18,6 +18,13 @@
   Paper, ink and one signal colour. Signal fills marks and bars; text that must be
   read in the signal hue uses --signal-ink, which keeps 4.5:1 on paper.
 */
+/* On the root, so html (scroll padding of sheets) and every chapter read the same masthead height. */
+:root {
+  --masthead: 72px;
+  /* Margin a figure mark's number needs beside the picture: 3px mark border + 1px frame + 3px gap + 20px badge. */
+  --mark-reach: 27px;
+}
+
 .story-body {
   --paper: #eeebe4;
   --paper-deep: #e5e1d7;
@@ -45,7 +52,6 @@
   --scroll-duration: 840ms;
   /* A damped spring with about 3% overshoot: settles like a macOS control, never bounces. */
   --spring: linear(0, 0.089, 0.278, 0.486, 0.671, 0.815, 0.916, 0.979, 1.014, 1.029, 1.031, 1.028, 1.022, 1.015, 1.01, 1.005, 1.002, 1, 0.999, 0.999, 1);
-  --masthead: 72px;
   /*
     One reading width for the whole story. Past it the page only adds margin, so on a
     large monitor the eye still travels a laptop's distance between claim and picture.
@@ -69,10 +75,18 @@
   --t-title: clamp(30px, calc(var(--fit) * 3.4), 56px);
   --t-head: clamp(20px, calc(var(--fit) * 1.75), 26px);
   --t-body: clamp(16px, calc(var(--fit) * 1.25), 18px);
+  /* Labels, meta and axis text. Sheets raise them so a canvas scaled to 0.8 still shows 12px (ADR-0002). */
+  --t-micro: 12px;
+  --t-micro-plus: 13px;
+  --t-small: 14px;
   color-scheme: light;
 }
 
-/* Night chapters swap the same tokens, so every component follows without overrides. */
+/*
+  Night chapters and the dark theme swap the same tokens, so every component follows without overrides.
+  The theme sits on <html data-theme> (preferences.ts), which steps aside while printing: paper stays light.
+*/
+:root[data-theme="dark"] .story-body,
 .story-body .is-night,
 .story-body .masthead.on-night {
   --paper: #131210;
@@ -85,3 +99,5 @@
   --signal-ink: #ff7a52;
   color-scheme: dark;
 }
+/* In the dark theme, night chapters go a step deeper so they still mark their place in the story. */
+:root[data-theme="dark"] .story-body .is-night { --paper: #0b0a09; --paper-deep: #151412; }

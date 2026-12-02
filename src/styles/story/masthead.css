@@ -77,8 +77,8 @@
 .story-nav a:hover { color: var(--ink); }
 .story-nav a[aria-current] { background: var(--ink); color: var(--paper); }
 
+.masthead-actions { justify-self: end; display: flex; align-items: center; gap: 8px; }
 .masthead-contact {
-  justify-self: end;
   display: inline-flex;
   align-items: center;
   min-height: 40px;
@@ -92,8 +92,82 @@
 }
 .masthead-contact:hover { background: var(--signal); color: #141311; }
 
-@media (max-width: 1099px) {
-  .story-body { --masthead: 112px; }
+/* Reading options: one round button that grows into its panel from the same corner (SPEC 4.1). */
+.view-menu { position: relative; width: 40px; height: 40px; }
+.view-trigger {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: inherit;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+/* Fill only under a real cursor, so a tap or a finished click leaves nothing lit behind. */
+@media (hover: hover) { .view-menu:not(.is-open) .view-trigger:hover { background: color-mix(in srgb, currentColor 10%, transparent); } }
+.view-trigger svg { grid-area: 1 / 1; transition: opacity 200ms ease, rotate 360ms var(--ease-out); }
+.view-icon-close { opacity: 0; rotate: -90deg; }
+.view-menu.is-open .view-trigger { border-color: transparent; background: none; color: var(--ink); }
+.view-menu.is-open .view-icon-open { opacity: 0; rotate: 90deg; }
+.view-menu.is-open .view-icon-close { opacity: 1; rotate: 0deg; }
+.view-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  width: 228px;
+  padding: 48px 6px 6px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 18px 40px -18px rgb(20 19 17 / 0.4);
+  /* Closed, the panel is clipped to the button's own circle, so opening reads as the button growing. */
+  clip-path: inset(0 0 calc(100% - 40px) calc(100% - 40px) round 20px);
+  opacity: 0;
+  visibility: hidden;
+  transition: clip-path 420ms var(--ease-out), opacity 160ms ease 200ms, visibility 0s 420ms;
+}
+.view-menu.is-open .view-panel {
+  clip-path: inset(0 round 20px);
+  opacity: 1;
+  visibility: visible;
+  transition: clip-path 420ms var(--ease-out), opacity 120ms ease;
+}
+/* A hairline between shown groups, so each set of choices reads as one decision. */
+.view-panel > :not([hidden]) ~ :not([hidden]) { position: relative; margin-top: 7px; }
+.view-panel > :not([hidden]) ~ :not([hidden])::before { content: ""; position: absolute; inset: -4px 12px auto; height: 1px; background: var(--line); }
+/* Theme: three short choices side by side, icon over label. */
+.view-segments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.view-segments .view-option { flex-direction: column; justify-content: center; gap: 4px; min-height: 56px; padding: 0; font-size: 13px; }
+.view-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 620;
+  text-align: left;
+  color: var(--ink-soft);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.view-option small { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+@media (hover: hover) { .view-option:hover { background: var(--paper-deep); color: var(--ink); } }
+.view-option[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.view-option[aria-pressed="true"] small { color: color-mix(in srgb, var(--paper) 70%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .view-panel, .view-menu.is-open .view-panel, .view-trigger svg { transition: none; }
+}
+
+@media screen and (max-width: 1099px) {
+  :root { --masthead: 112px; }
   .masthead {
     grid-template-columns: 1fr auto;
     row-gap: 10px;
@@ -129,6 +203,6 @@
 }
 @property --fade { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @keyframes nav-fade { from { --fade: 32px; } 95% { --fade: 32px; } to { --fade: 0px; } }
-@media (max-width: 420px) {
+@media screen and (max-width: 420px) {
   .brand small { display: none; }
 }
