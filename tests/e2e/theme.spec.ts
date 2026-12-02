@@ -14,8 +14,8 @@ test('the theme follows the system until the reader chooses, and the choice pers
   const darkPaper = await paper(page);
 
   await page.locator('.view-trigger').click();
-  await expect(page.locator('[data-choices="theme"] [data-choice="system"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('[data-choices="theme"] [data-choice="light"]').click();
+  await expect(page.locator('.view-panel [data-choices="theme"] [data-choice="system"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.view-panel [data-choices="theme"] [data-choice="light"]').click();
   await expect(page.locator('html')).toHaveAttribute(THEME.attribute, 'light');
   expect(await paper(page)).not.toBe(darkPaper);
 
@@ -25,7 +25,7 @@ test('the theme follows the system until the reader chooses, and the choice pers
   await expect(page.locator('html')).toHaveAttribute(THEME.attribute, 'light');
 
   await page.locator('.view-trigger').click();
-  await page.locator('[data-choices="theme"] [data-choice="system"]').click();
+  await page.locator('.view-panel [data-choices="theme"] [data-choice="system"]').click();
   await expect(page.locator('html')).toHaveAttribute(THEME.attribute, 'dark');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.locator('html')).toHaveAttribute(THEME.attribute, 'light');

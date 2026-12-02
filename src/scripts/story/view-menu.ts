@@ -1,19 +1,10 @@
 import { MEDIA } from '../../lib/sheet';
+import { THEME, applyPreference } from '../../lib/preferences';
+import { CHOICES } from './choices';
 import { canFullscreen, enterFullscreen } from './fullscreen';
-import { THEME, VIEW, applyPreference, choosePreference, storedChoice, type Preference } from '../../lib/preferences';
 
 // The masthead's one reading-settings button (SPEC 4.1): view (ADR-0002), theme and full screen, in a panel
-// it grows into. Each choice group is one strategy over a stored preference; the menu only routes events.
-
-interface ChoiceGroup {
-  preference: Preference;
-  /** Whether this screen can use the choice at all. */
-  available(): boolean;
-  /** The option shown as pressed. */
-  pressed(): string;
-  /** Applies an option; 'system' and similar non-values forget the choice. */
-  choose(option: string): void;
-}
+// it grows into. The choices themselves are strategies in choices.ts; the menu only routes events and renders.
 
 export function initializeViewMenu(signal: AbortSignal) {
   const menu = document.querySelector<HTMLElement>('[data-view-menu]');
@@ -24,40 +15,16 @@ export function initializeViewMenu(signal: AbortSignal) {
   const automatic = matchMedia(MEDIA.sheet);
   const dark = matchMedia(THEME.system!.query);
 
-  // The chapter being read stays in place across a view switch, since sheets and flow have different heights.
-  const keepPlace = (change: () => void) => {
-    const reading = [...document.querySelectorAll<HTMLElement>('.slide, [data-chapter]')]
-      .find(el => el.getBoundingClientRect().bottom > innerHeight / 3);
-    change();
-    reading?.scrollIntoView({ block: 'start', behavior: 'instant' });
-  };
-
-  const groups: Record<string, ChoiceGroup> = {
-    view: {
-      preference: VIEW,
-      // Any screen may choose sheets (ADR-0002); without a choice the screen decides.
-      available: () => true,
-      pressed: () => storedChoice(VIEW) ?? (automatic.matches ? 'sheet' : 'flow'),
-      choose: option => keepPlace(() => choosePreference(VIEW, option as 'sheet' | 'flow')),
-    },
-    theme: {
-      preference: THEME,
-      available: () => true,
-      pressed: () => storedChoice(THEME) ?? 'system',
-      choose: option => choosePreference(THEME, option === 'system' ? null : option as 'light' | 'dark'),
-    },
-  };
   const containers = [...menu.querySelectorAll<HTMLElement>('[data-choices]')];
 
   const render = () => {
     for (const container of containers) {
-      const group = groups[container.dataset.choices!];
-      container.hidden = !group.available();
-      const pressed = group.pressed();
+      const pressed = CHOICES[container.dataset.choices!].pressed();
       container.querySelectorAll<HTMLElement>('[data-choice]').forEach(option => option.setAttribute('aria-pressed', String(option.dataset.choice === pressed)));
     }
     fullscreen.hidden = !canFullscreen();
-    menu.hidden = [...containers, fullscreen].every(element => element.hidden);
+    // Server markup keeps the menu hidden: without this script it could not work.
+    menu.hidden = false;
     const on = Boolean(document.fullscreenElement);
     fullscreen.setAttribute('aria-pressed', String(on));
     fullscreen.querySelector('span')!.textContent = on ? '전체화면 끝내기' : '전체화면';
@@ -78,7 +45,7 @@ export function initializeViewMenu(signal: AbortSignal) {
   menu.addEventListener('click', event => {
     const option = (event.target as Element).closest<HTMLElement>('[data-choice]');
     if (!option) return;
-    groups[option.closest<HTMLElement>('[data-choices]')!.dataset.choices!].choose(option.dataset.choice!);
+    CHOICES[option.closest<HTMLElement>('[data-choices]')!.dataset.choices!].choose(option.dataset.choice!);
     render();
     setOpen(false, pointerOrKey(event));
   }, { signal });

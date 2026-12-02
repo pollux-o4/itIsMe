@@ -84,8 +84,8 @@ test('the view menu grows from its button, switches sheets and flow, and keeps t
 
   await trigger.click();
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('[data-choices="view"] [data-choice="flow"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('[data-choices="view"] [data-choice="sheet"]').click();
+  await expect(page.locator('.view-panel [data-choices="view"] [data-choice="flow"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.view-panel [data-choices="view"] [data-choice="sheet"]').click();
   await expect.poll(isSheet).toBe(true);
   await page.reload();
   await expect.poll(isSheet).toBe(true);
@@ -98,7 +98,7 @@ test('the view menu grows from its button, switches sheets and flow, and keeps t
 
   await page.setViewportSize(FULL);
   await trigger.click();
-  await page.locator('[data-choices="view"] [data-choice="flow"]').click();
+  await page.locator('.view-panel [data-choices="view"] [data-choice="flow"]').click();
   await expect.poll(isSheet).toBe(false);
 
   // A portrait screen may choose sheets too: each is fitted to the width and takes only its own height.
@@ -109,7 +109,7 @@ test('the view menu grows from its button, switches sheets and flow, and keeps t
   const sheet = await page.evaluate(() => document.querySelector('.slide')!.getBoundingClientRect());
   expect(sheet.height).toBeLessThan(844 / 2);
   await trigger.click();
-  await expect(page.locator('[data-choices="view"] [data-choice="sheet"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.view-panel [data-choices="view"] [data-choice="sheet"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
 // A printer may impose narrow paper (A4 portrait minus margins is about 720px): paper still gets the desktop sheet,

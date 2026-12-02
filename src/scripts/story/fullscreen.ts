@@ -1,18 +1,16 @@
-import { MEDIA } from '../../lib/sheet';
-import { VIEW, storedChoice } from '../../lib/preferences';
+import { shownView } from './choices';
 
 // One owner for full screen (SPEC 4.1): entering it, and remembering it across visits.
 // Browsers allow full screen only from a reader's gesture, so a remembered choice returns on the first click or key of the next visit.
 const REMEMBERED = 'itisme:fullscreen';
 
-const sheetsShown = () => (storedChoice(VIEW) ?? (matchMedia(MEDIA.sheet).matches ? 'sheet' : 'flow')) === 'sheet';
 type Lockable = ScreenOrientation & { lock?(orientation: string): Promise<void> };
 
 export const canFullscreen = () => Boolean(document.documentElement.requestFullscreen);
 
 export function enterFullscreen() {
   // Sheets are landscape: a phone holding them turns to landscape where the browser allows it (Android).
-  const landscape = sheetsShown();
+  const landscape = shownView() === 'sheet';
   return document.documentElement.requestFullscreen({ navigationUI: 'hide' })
     .then(() => landscape ? (screen.orientation as Lockable).lock?.('landscape') : undefined)
     .catch(() => {});
