@@ -13,16 +13,10 @@ interface Props { project: Project }
 const { project: p } = Astro.props;
 // Interactive visuals that can stand in for a figure; each still answers one claim.
 const visuals = { split: ValidationFlow, nullfill: NullFillTable };
-const story = [
-  ['문제', p.narrative.problem],
-  ['판단', p.narrative.decision],
-  ['실행', p.narrative.action],
-  ['결과', p.narrative.verification],
-  ['다음에 한다면', p.narrative.limits],
-] as const;
 ---
 <section id={p.id} class={`case case-${p.kind}${p.kind === 'service' ? ' is-night' : ''}`} data-chapter aria-labelledby={`${p.id}-title`}>
-  <div class="shell">
+  {/* Sheets (ADR-0002): opening and brief, one per evidence, then roles and the folded detail. */}
+  <div class="slide"><div class="shell">
     <header class="case-head">
       <p class="case-index"><span>Case</span> <b>{p.number}</b> <span>/ 0{portfolio.projects.length}</span></p>
       <p class="case-question">{p.question.label}?</p>
@@ -34,13 +28,14 @@ const story = [
       <CaseVisual kind={p.kind}/>
     </header>
 
-    {/* Thirty seconds: role, what was done, what came of it (SPEC 4.4). */}
+    {/* Thirty seconds: the introduction, role, what came of it (SPEC 4.4). */}
     <dl class="case-brief">
+      <div class="brief-intro"><dt>소개</dt><dd><Emphasis text={p.narrative.intro}/></dd></div>
       <div><dt>담당 역할</dt><dd><Emphasis text={p.role}/></dd></div>
-      <div><dt>한 일</dt><dd><Emphasis text={p.summary}/></dd></div>
       <div class="brief-result"><dt>{p.outcomeLabel}</dt><dd><Emphasis text={p.outcome}/><small>{p.outcomeNote}</small></dd></div>
     </dl>
     <div class="case-tags" role="group" aria-label="주요 기술">{p.tags.map(tag => <span>{tag}</span>)}</div>
+  </div></div>
 
     {/* Each picture sits beside the sentence it proves, with numbered marks (SPEC 2.11). */}
     <ol class="evidence-list" role="list">
@@ -48,7 +43,7 @@ const story = [
         const Visual = item.visual ? visuals[item.visual] : undefined;
         const label = `Point ${twoDigit(i + 1)}`;
         return (
-          <li class="evidence">
+          <li class="slide"><div class="shell"><div class="evidence">
             <div class="evidence-claim">
               <span class="evidence-no">{label}</span>
               <h3><Emphasis text={item.claim}/></h3>
@@ -57,11 +52,12 @@ const story = [
             <div class="evidence-picture">
               {Visual ? <Visual/> : item.figure && <Exhibit figure={item.figure} label={label}/>}
             </div>
-          </li>
+          </div></div></li>
         );
       })}
     </ol>
 
+  <div class="slide"><div class="shell">
     <div class="case-share">
       <div class="share-mine">
         <h3>담당 업무</h3>
@@ -73,22 +69,19 @@ const story = [
       </div>
     </div>
 
+    {/* The process's last step; the Points come before it (SPEC 4.4), open on screen and on paper. */}
+    <div class="case-next">
+      <h3>다음에 한다면</h3>
+      <p><Emphasis text={p.narrative.limits}/></p>
+    </div>
+
     <details class="case-disclosure" id={`${p.id}-evidence`} data-disclosure>
       <summary>
         <span class="label">프로젝트</span>
-        <strong><span class="screen-text">한눈에 보기</span><span class="print-text">진행 과정</span></strong>
+        <strong>자세히 보기</strong>
         <span class="disclosure-sign" aria-hidden="true"><Plus size={22}/></span>
       </summary>
       <div class="disclosure-content">
-        <ol class="case-story" role="list">
-          {story.map(([label, text], i) => (
-            <li class={i === story.length - 1 ? 'is-next' : undefined}>
-              <span class="story-no">0{i + 1}</span>
-              <h3>{label}</h3>
-              <p><Emphasis text={text}/></p>
-            </li>
-          ))}
-        </ol>
         <dl class="facts">{p.facts.map(fact => <div><dd>{fact.value}</dd><dt>{fact.label}</dt></div>)}</dl>
         <div class="detail-text">
           {p.details.map(detail => <div>
@@ -104,5 +97,5 @@ const story = [
         </div>
       </div>
     </details>
-  </div>
+  </div></div>
 </section>

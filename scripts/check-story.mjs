@@ -18,7 +18,7 @@ for (const project of p.projects) {
     html.includes(`id="${project.id}-evidence"`),
     `Missing inline evidence: ${project.id}`,
   );
-  for (const key of ['role','summary','outcomeLabel','outcome','outcomeNote','cardTitle','cardRole','navigationLabel'])
+  for (const key of ['role','outcomeLabel','outcome','outcomeNote','cardTitle','cardRole','navigationLabel'])
     assert(includesText(project[key]), `Missing visible project brief: ${project.id}/${key}`);
   for (const value of [project.question.label, project.question.evidence, ...Object.values(project.narrative)])
     assert(includesText(value), `Missing case narrative: ${project.id}`);
