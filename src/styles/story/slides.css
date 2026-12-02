@@ -1,0 +1,75 @@
+/*
+  Sheets (ADR-0002). On landscape screens and on paper every .slide is one 1600x900 canvas.
+  Sizes inside are fixed canvas pixels; the screen scales the whole canvas with zoom, so a sheet
+  looks the same on any landscape display and prints as it was seen.
+  (--sheet) and (--flow) are defined once in src/lib/sheet.ts: sheets start where the canvas is shown large enough
+  that its smallest text (15px here) stays at 12px or more; below that the story reads as one flowing column.
+*/
+
+/* Flow reading (phones, portrait tablets): later archive sheets continue the same list. */
+.archive .slide + .slide .archive-list { margin-top: 0; }
+.archive .slide + .slide .archive-columns,
+.timeline .slide + .slide .timeline-key { display: none; }
+
+@media print, (--sheet) {
+  .story-body {
+    /* The fit unit as a 1600x900 screen computes it, so every clamp() resolves to one canvas size. */
+    --fit: 14.4px;
+    --gutter: 56px;
+    --gap: 28px;
+    --sheet-pad: 56px;
+    --screen-room: 640px;
+    --t-micro: 15px;
+    --t-micro-plus: 16px;
+    --t-small: 15px;
+  }
+  .hero, .index, .case, .archive, .timeline, .contact { padding-block: 0; }
+  .archive .slide + .slide .archive-columns { display: grid; }
+  .timeline .slide + .slide .timeline-key { display: flex; }
+  .timeline-key + .timeline-year { margin-top: 40px; }
+  /* Fitting closed content into 900px: tighter vertical rhythm only, never smaller type. */
+  .index-body { margin-top: 20px; }
+  .question { padding-block: 10px; row-gap: 6px; }
+  .work-row > summary { padding-block: 20px; }
+  .case-brief { margin-top: 28px; }
+  .archive-list { margin-top: 24px; }
+  /* The five steps read left to right as one row, so roles and process share the closing sheet. */
+  .case-next { margin-top: 32px; }
+  .slide > .shell {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 1600px;
+    max-width: none;
+    min-height: 900px;
+    padding-block: var(--sheet-pad);
+  }
+  /* A sheet that can open grows downward from a fixed top: centring would lift the row under the pointer. */
+  .slide > .shell:has(details) { justify-content: flex-start; }
+  .evidence-list, .archive-list, .case-share, .case-disclosure { margin-top: 0; }
+  .evidence-list > li + li { margin-top: 0; }
+  .case-disclosure { margin-top: 32px; }
+}
+
+@media (--sheet) {
+  /* One wheel step, arrow key or PageDown lands on the next sheet; the browser still owns the scroll. */
+  html { scroll-snap-type: y mandatory; scroll-padding-top: var(--masthead); }
+  .story-body {
+    /* Unitless ratio of two lengths: the canvas scale that fits under the masthead. */
+    --sheet-scale: min(tan(atan2(100vw - 16px, 1600px)), tan(atan2(100svh - var(--masthead), 900px)));
+  }
+  .slide {
+    display: grid;
+    /* Top, not centred: a canvas narrower than the screen's height leaves its spare strip below, so opening a sheet never moves it. */
+    place-items: start center;
+    min-height: calc(100svh - var(--masthead));
+    scroll-snap-align: start;
+  }
+  .slide > .shell { zoom: var(--sheet-scale); }
+  /* The first sheet starts below the masthead like every other one. */
+  .hero { padding-top: var(--masthead); }
+  /* Sheets are sized under the masthead, so it stays put instead of sliding away while reading down. */
+  .masthead.is-scroll-hidden { transform: none; }
+  /* An anchor jump animates in instant steps; snapping each step would freeze it (anchor-scroll.ts). */
+  html.is-anchor-scrolling { scroll-snap-type: none; }
+}

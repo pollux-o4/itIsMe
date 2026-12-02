@@ -28,6 +28,7 @@ export function createAnchorScroller(signal: AbortSignal) {
     destination = null;
     cancelAnimationFrame(frame);
     frame = 0;
+    root.classList.remove('is-anchor-scrolling');
   }
 
   function go(target: HTMLElement, animate = true) {
@@ -36,12 +37,14 @@ export function createAnchorScroller(signal: AbortSignal) {
     const duration = animate && !motion.matches ? cssDuration('--scroll-duration') : 0;
     if (!duration) return pin();
     const ease = cssEasing('--ease-in-out');
+    root.classList.add('is-anchor-scrolling');
     const from = window.scrollY;
     const start = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
       jump(from + (topOf(target) - from) * ease(t));
       frame = t < 1 ? requestAnimationFrame(step) : 0;
+      if (!frame) root.classList.remove('is-anchor-scrolling');
     };
     frame = requestAnimationFrame(step);
   }

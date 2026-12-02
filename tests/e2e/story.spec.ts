@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 declare global {
-  interface Window { printSnapshots: { open: boolean; ready: boolean; originals: boolean }[] }
+  interface Window { printSnapshots: { ready: boolean; originals: boolean }[] }
 }
 
 test.beforeEach(async ({ page }) => {
@@ -11,7 +11,6 @@ test.beforeEach(async ({ page }) => {
       window.dispatchEvent(new Event('beforeprint'));
       const pictures = [...document.querySelectorAll<HTMLImageElement>('img[data-print-src]')];
       window.printSnapshots.push({
-        open: [...document.querySelectorAll<HTMLDetailsElement>('[data-disclosure]')].every(el => el.open),
         ready: pictures.length > 0 && pictures.every(el => el.complete && el.naturalWidth > 0),
         originals: pictures.every(el => el.src.endsWith(el.dataset.printSrc!) && !el.hasAttribute('srcset')),
       });
@@ -89,14 +88,14 @@ test('same-hash chapter links reopen collapsed destinations', async ({ page }) =
   await expect(page.locator('#arxiv')).toHaveAttribute('open', '');
 });
 
-test('printing prepares every original and restores disclosure and responsive images', async ({ page }) => {
+test('printing prepares every original and restores responsive images', async ({ page }) => {
   await page.goto('./');
   await page.locator('#nutrition-evidence > summary').press('Enter');
   const before = await page.locator('[data-disclosure]').evaluateAll(elements => elements.map(el => (el as HTMLDetailsElement).open));
   const image = page.locator('.hero-portrait img');
   const srcset = await image.getAttribute('srcset');
   await page.getByRole('button', { name: 'PDF로 저장' }).click();
-  await expect.poll(() => page.evaluate(() => window.printSnapshots)).toEqual([{ open: true, ready: true, originals: true }]);
+  await expect.poll(() => page.evaluate(() => window.printSnapshots)).toEqual([{ ready: true, originals: true }]);
   expect(await page.locator('[data-disclosure]').evaluateAll(elements => elements.map(el => (el as HTMLDetailsElement).open))).toEqual(before);
   await expect(image).toHaveAttribute('srcset', srcset!);
   await expect(page.getByRole('button', { name: 'PDF로 저장' })).toBeEnabled();
@@ -112,7 +111,7 @@ test('failed print images report an actionable error and allow retry', async ({ 
   expect(await page.evaluate(() => window.printSnapshots)).toEqual([]);
   await page.unroute(originalURL);
   await page.getByRole('button', { name: 'PDF로 저장' }).click();
-  await expect.poll(() => page.evaluate(() => window.printSnapshots)).toEqual([{ open: true, ready: true, originals: true }]);
+  await expect.poll(() => page.evaluate(() => window.printSnapshots)).toEqual([{ ready: true, originals: true }]);
 });
 
 test('print timeout and page departure cancel pending preparation', async ({ page }) => {
@@ -137,7 +136,6 @@ test('a nonblocking print dialog keeps the print state until afterprint', async 
   await page.evaluate(() => { window.print = () => window.dispatchEvent(new Event('beforeprint')); });
   await page.getByRole('button', { name: 'PDF로 저장' }).click();
   await expect(page.getByRole('button', { name: 'PDF로 저장' })).toBeEnabled();
-  await expect(page.locator('[data-disclosure]:not([open])')).toHaveCount(0);
   await expect(page.locator('.hero-portrait img')).not.toHaveAttribute('srcset');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   await expect(page.locator('[data-disclosure][open]')).toHaveCount(0);
@@ -160,8 +158,11 @@ test('Chromium renders a complete print artifact and restores the screen', async
   await page.evaluate(() => { window.print = () => window.dispatchEvent(new Event('beforeprint')); });
   await page.getByRole('button', { name: 'PDF로 저장' }).click();
   await expect(page.getByRole('button', { name: 'PDF로 저장' })).toBeEnabled();
-  const output = await page.pdf({ path: testInfo.outputPath('portfolio.pdf'), format: 'A4', printBackground: true });
+  const output = await page.pdf({ path: testInfo.outputPath('portfolio.pdf'), preferCSSPageSize: true, printBackground: true });
   expect(output.length).toBeGreaterThan(100000);
+  // One 1600x900 page per sheet (ADR-0002): the page count equals the sheet count.
+  const pages = (output.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
+  expect(pages).toBe(await page.locator('.slide').count());
   await expect(page.locator('[data-disclosure][open]')).toHaveCount(0);
   await expect(page.locator('.hero-portrait img')).toHaveAttribute('srcset');
 });

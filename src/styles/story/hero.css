@@ -1,4 +1,3 @@
-.hero-print-card { display: none; }
 .hero {
   padding-top: calc(var(--masthead) + clamp(24px, calc(var(--fit) * 4), 56px));
   padding-bottom: clamp(64px, calc(var(--fit) * 9), 140px);
@@ -11,7 +10,7 @@
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line-strong);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-micro);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -44,7 +43,7 @@
 }
 .story-body figcaption {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-micro);
   letter-spacing: 0.04em;
   line-height: 1.5;
   color: var(--muted);
@@ -136,7 +135,7 @@
   line-height: 1;
   letter-spacing: -0.02em;
 }
-.hero-stats dt { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.hero-stats dt { font-size: var(--t-micro-plus); line-height: 1.5; color: var(--muted); }
 
 /* Index: questions on the left, a fixed preview slot on the right (SPEC 2.6, 4.3). */
 .index { padding-bottom: var(--chapter-pad); }
@@ -204,13 +203,13 @@
   align-items: baseline;
   gap: 4px 18px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-micro);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
   transition: color 360ms ease;
 }
-.question-case small { font-size: 12px; text-transform: none; letter-spacing: 0.02em; }
+.question-case small { font-size: var(--t-micro); text-transform: none; letter-spacing: 0.02em; }
 .question-thumb { display: none; }
 .question-go {
   grid-column: 3;
@@ -259,7 +258,9 @@
 .preview-frame :is(img, svg) { width: 100%; height: 100%; object-fit: contain; }
 .preview-panel figcaption { margin-top: 12px; }
 
-@media (max-width: 1099px) {
+/* Outside 16:9 sheets the list runs past one screen, so a fixed slot would scroll away from the row being read;
+   each row carries its own picture instead (SPEC 4.3). */
+@media (--flow) {
   .question-list { grid-column: 1 / -1; }
   .preview-slot { display: none; }
   .question-thumb {
@@ -275,7 +276,7 @@
     background: #fff;
   }
 }
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   /* On a phone the face sits beside the lead-in sentence and looks at it; the claim follows below. */
   .hero-grid { row-gap: 0; align-items: center; }
   .hero-words, .hero-about { display: contents; }
@@ -299,7 +300,7 @@
   Desktop: the opening is one screen, like a product hero. Height-aware sizes let a
   short laptop window hold the face, the claim and the numbers without a scroll.
 */
-@media (min-width: 761px) {
+@media print, (min-width: 761px) {
   .hero { padding-bottom: clamp(40px, calc(var(--fit) * 3.75), 96px); }
   .hero-grid { padding-top: clamp(20px, calc(var(--fit) * 2.2), 48px); }
   .hero-portrait img {

@@ -22,11 +22,18 @@ export function auditLayout(): Violation[] {
   const blocks = [...document.querySelectorAll<HTMLElement>(`main ${TEXT}, footer ${TEXT}`)]
     .filter(el => isShown(el) && (el.textContent ?? '').trim() && !el.querySelector(TEXT))
     .map(el => {
-      range.selectNodeContents(el);
+      // Only text a sighted reader sees: screen-reader-only and hidden descendants have boxes but no glyphs on screen.
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const rects: DOMRect[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim() || !isShown(node.parentElement!)) continue;
+        range.selectNodeContents(node);
+        rects.push(...range.getClientRects());
+      }
       // Lines a clamp or overflow clip hides are not on screen: keep only the part inside the clipping box.
       const clipper = [el, el.parentElement].find(node => node && getComputedStyle(node).overflow !== 'visible');
       const clip = clipper?.getBoundingClientRect() ?? { top: -Infinity, bottom: Infinity, left: -Infinity, right: Infinity };
-      const lines = [...range.getClientRects()]
+      const lines = rects
         .map(r => ({ top: Math.max(r.top, clip.top), bottom: Math.min(r.bottom, clip.bottom), left: Math.max(r.left, clip.left), right: Math.min(r.right, clip.right) }))
         .filter(r => r.right - r.left > 0 && r.bottom - r.top > 0)
         .map(r => ({ ...r, top: r.top + scrollY, bottom: r.bottom + scrollY }));

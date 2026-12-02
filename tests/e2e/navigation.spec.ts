@@ -1,11 +1,16 @@
 import { expect, test } from '@playwright/test';
+import { MEDIA } from '../../src/lib/sheet';
 
 test.use({ reducedMotion: 'no-preference' });
 
 declare global { interface Window { scrollSamples: number[] } }
 
+// Landscape sheets sit under a masthead that stays (ADR-0002); hiding is for flow reading.
+const sheets = (page: import('@playwright/test').Page) => page.evaluate(query => matchMedia(query).matches, MEDIA.sheet);
+
 test('masthead hides on downward reading and returns upward or for keyboard focus', async ({ page }) => {
   await page.goto('./');
+  test.skip(await sheets(page), 'The masthead stays over sheets.');
   const masthead = page.locator('.masthead');
   await expect(page.locator('.reading-progress span')).toHaveAttribute('style', /scaleX/);
   await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }));

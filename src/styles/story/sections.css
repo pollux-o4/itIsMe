@@ -15,7 +15,7 @@
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line-strong);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-micro);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -32,7 +32,7 @@
   font-weight: 740;
   letter-spacing: -0.03em;
 }
-.archive-group-head span { font-size: 14px; font-weight: 450; letter-spacing: 0; color: var(--muted); }
+.archive-group-head span { font-size: var(--t-small); font-weight: 450; letter-spacing: 0; color: var(--muted); }
 
 .work-row { border-bottom: 1px solid var(--line); }
 .work-row > summary {
@@ -75,7 +75,7 @@
 }
 .work-preview.is-visible > div { opacity: 1; scale: 1; transition: opacity 200ms ease, scale 520ms var(--spring); }
 .work-preview img { display: block; width: 100%; }
-.work-preview p { padding: 14px 16px 16px; font-size: 14px; line-height: 1.6; letter-spacing: -0.01em; }
+.work-preview p { padding: 14px 16px 16px; font-size: var(--t-small); line-height: 1.6; letter-spacing: -0.01em; }
 .work-preview .key-phrase { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .work-preview > div, .work-preview.is-visible > div { scale: 1; transition: opacity 120ms linear; }
@@ -124,9 +124,9 @@
 .work-no { font-family: var(--serif); font-style: italic; font-size: 18px; color: var(--muted); }
 .work-name { display: grid; gap: 4px; min-width: 0; }
 .work-title { font-size: var(--t-head); font-weight: 740; letter-spacing: -0.045em; line-height: 1.25; }
-.work-highlight { font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+.work-highlight { font-size: var(--t-small); line-height: 1.5; color: var(--ink-soft); }
 .work-meta { display: contents; }
-.work-type, .work-duration, .work-stack { font-size: 14px; line-height: 1.5; color: var(--muted); }
+.work-type, .work-duration, .work-stack { font-size: var(--t-small); line-height: 1.5; color: var(--muted); }
 .work-body {
   display: grid;
   grid-template-columns: calc(4% + 88px + var(--gap)) minmax(0, 30%) minmax(0, 1fr);
@@ -140,7 +140,7 @@
 }
 .work-body > div { grid-column: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 .work-body p { font-size: 17px; line-height: 1.8; color: var(--ink-soft); max-width: 40em; }
-.source-label { font-family: var(--mono); font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
+.source-label { font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.04em; color: var(--muted); }
 
 /* Timeline: each year is a 12-month axis — project tiles above, course bars and certificates below (SPEC 4.6). */
 /* Key: each sample is drawn exactly like its mark on the axis, and carries the count it stands for. */
@@ -149,11 +149,11 @@
   flex-wrap: wrap;
   gap: 10px 28px;
   margin-top: clamp(32px, calc(var(--fit) * 4), 56px);
-  font-size: 14px;
+  font-size: var(--t-small);
   color: var(--ink-soft);
 }
 .timeline-key li { display: flex; align-items: center; gap: 9px; }
-.timeline-key b { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.timeline-key b { font-family: var(--mono); font-size: var(--t-micro-plus); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .timeline-key i { flex: none; display: block; width: 14px; height: 14px; }
 .key-project i { border-radius: 3px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
 .key-live i, .key-ended i { border-radius: 3px; background: color-mix(in srgb, var(--ink) 10%, transparent); }
@@ -198,18 +198,18 @@
 /* Release state, said twice: the ring (solid signal = serving now, dashed grey = shipped then taken down) and a caption. */
 .tile.is-live .tile-media { box-shadow: 0 0 0 2px var(--signal); }
 .tile.is-ended .tile-media { outline: 1.5px dashed var(--muted); outline-offset: 2px; }
-.tile-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; font-size: 12px; font-weight: 650; line-height: 1.3; color: var(--ink); word-break: keep-all; hyphens: manual; overflow-wrap: normal; }
+.tile-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; font-size: var(--t-micro); font-weight: 650; line-height: 1.3; color: var(--ink); word-break: keep-all; hyphens: manual; overflow-wrap: normal; }
 /* Linked tiles lift on hover and focus, the affordance Apple uses for tappable media. */
 a.tile-body:hover .tile-media, a.tile-body:focus-visible .tile-media { translate: 0 -3px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent), 0 10px 22px -10px rgb(0 0 0 / 0.35); }
 .tile.is-live a.tile-body:hover .tile-media, .tile.is-live a.tile-body:focus-visible .tile-media { box-shadow: 0 0 0 2px var(--signal), 0 10px 22px -10px rgb(0 0 0 / 0.35); }
 a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .tile-media { transition: none; } a.tile-body:hover .tile-media, a.tile-body:focus-visible .tile-media { translate: none; } }
 .track-axis { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-strong); }
-.track-axis span { position: relative; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.track-axis span { position: relative; font-family: var(--mono); font-size: var(--t-micro); color: var(--muted); }
 .track-axis span::before { content: ""; position: absolute; left: 0; top: -14px; width: 1px; height: 6px; background: var(--line-strong); }
 .track-bars { grid-auto-flow: row dense; row-gap: 10px; margin-top: 12px; }
 /* Spans: the capsule is exactly the period; its label starts under it and may run to the half's end. */
-.track-bars li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; min-width: 0; font-size: 12px; color: var(--ink-soft); }
+.track-bars li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; min-width: 0; font-size: var(--t-micro); color: var(--ink-soft); }
 .bar-span {
   display: block;
   width: calc((100% + 8px) * var(--n) / var(--m) - 8px);
@@ -227,8 +227,10 @@ a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset
 .bar-range { flex: none; font-family: var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 /* The half that continues a span from the other half shows only the capsule's tail. */
 .track-bars li[aria-hidden="true"] .bar-span { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.track-certs { grid-auto-flow: row dense; grid-auto-rows: 18px; row-gap: 6px; margin-top: 14px; }
-.track-certs li { display: flex; align-items: center; gap: 6px; height: 18px; translate: -8px 0; font-size: 12px; font-weight: 650; color: var(--signal-ink); white-space: nowrap; }
+/* One certificate row is sized from its text, so larger sheet type never runs into the row below; the leaders use the same step. */
+.track-half { --cert-row: calc(var(--t-micro) * 1.5); --cert-gap: 6px; }
+.track-certs { grid-auto-flow: row dense; grid-auto-rows: var(--cert-row); row-gap: var(--cert-gap); margin-top: 14px; }
+.track-certs li { display: flex; align-items: center; gap: 6px; height: var(--cert-row); translate: -8px 0; font-size: var(--t-micro); font-weight: 650; color: var(--signal-ink); white-space: nowrap; }
 /* Certificates: a medal glyph (lucide Award) reads as "earned" without the key; the stroke stays in the signal ink. */
 .cert-icon { flex: none; color: var(--signal-ink); }
 /* The medal sits on its month tick; a sparse dotted leader joins it to the axis, under the bars so it never crosses a label. */
@@ -237,7 +239,7 @@ a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset
   display: block;
   justify-self: start;
   width: 1px;
-  margin: 6px 0 calc(var(--below) * 24px + 21px);
+  margin: 6px 0 calc(var(--below) * (var(--cert-row) + var(--cert-gap)) + 21px);
   background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--signal) 55%, transparent) 0 2px, transparent 2px 7px);
 }
 .track-bars, .track-certs { position: relative; z-index: 1; }
@@ -245,13 +247,13 @@ a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset
 .bar-span { background: color-mix(in srgb, var(--ink) 14%, var(--paper)); }
 .bar-label { width: fit-content; max-width: 100%; padding-right: 6px; background: var(--paper); }
 
-@media (max-width: 1099px) {
+@media screen and (max-width: 1099px) {
   .archive-columns { display: none; }
   .work-row > summary { grid-template-columns: 88px minmax(0, 1fr) 44px; column-gap: 16px; row-gap: 2px; }
   .work-no { display: none; }
   .work-thumb { grid-column: 1; grid-row: 1 / span 3; align-self: center; }
   .work-name { grid-column: 2; grid-row: 1; }
-  .work-meta { display: block; grid-column: 2; grid-row: 2; font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .work-meta { display: block; grid-column: 2; grid-row: 2; font-size: var(--t-small); line-height: 1.5; color: var(--muted); }
   .work-type::after { content: " · "; }
   .work-stack { grid-column: 2; grid-row: 3; }
   .work-row > summary .disclosure-sign { grid-column: 3; grid-row: 1 / span 3; }
@@ -263,7 +265,7 @@ a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset
   .track { grid-column: 1 / -1; }
   .year-head { padding-bottom: 20px; }
 }
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   .work-body img, .work-body > div { grid-column: 1 / -1; }
   .work-row > summary { grid-template-columns: 64px minmax(0, 1fr) 44px; column-gap: 12px; }
   .work-thumb { width: 64px; }
@@ -274,7 +276,7 @@ a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset
   .track-half:first-child { grid-row: 1 / 5; }
 }
 /* Narrow phones: the thumbnail stays beside the name only, so meta and stack read at full width. */
-@media (max-width: 420px) {
+@media screen and (max-width: 420px) {
   .work-row > summary { grid-template-columns: 48px minmax(0, 1fr) 44px; row-gap: 6px; }
   .work-thumb { width: 48px; grid-row: 1; }
   .work-name { align-self: center; }

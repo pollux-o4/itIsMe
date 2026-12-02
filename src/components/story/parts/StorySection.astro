@@ -1,15 +1,19 @@
 ---
 // One chapter frame: landmark, navigation hook (data-chapter) and the label/title head.
+// Each .slide is one 16:9 sheet on landscape screens and in print (ADR-0002); the head opens the first one.
 interface Props { id: string; class: string; label: string }
 const { id, class: className, label } = Astro.props;
 const titleId = `${id}-title`;
 ---
 <section id={id} class={className} data-chapter aria-labelledby={titleId}>
-  <div class="shell">
-    <div class="section-head">
-      <p class="label">{label}</p>
-      <h2 id={titleId}><slot name="title"/></h2>
+  <div class="slide">
+    <div class="shell">
+      <div class="section-head">
+        <p class="label">{label}</p>
+        <h2 id={titleId}><slot name="title"/></h2>
+      </div>
+      <slot/>
     </div>
-    <slot/>
   </div>
+  <slot name="slides"/>
 </section>

@@ -48,16 +48,15 @@ test('paper wording replaces screen wording', async ({ page }) => {
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.print-text').first()).toBeVisible();
   await expect(page.locator('.screen-text').first()).toBeHidden();
-  await expect(page.locator('.hero-print-card')).toBeVisible();
 });
 
-test('A4 print stays portrait within its page budget', async ({ page, browserName }, testInfo) => {
+test('print is one 1600x900 page per sheet', async ({ page, browserName }, testInfo) => {
   test.skip(browserName !== 'chromium' || testInfo.project.name !== 'chromium-1440', 'One PDF render is enough.');
   await page.locator('#archive').evaluate(el => el.scrollIntoView());
   const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
-  const pages = pdf.match(/\/Type\s*\/Page\b/g)!.length;
-  expect(pages).toBeLessThanOrEqual(19); // 11 archive rows after the 2026 shipped apps joined
-  expect(pdf).toMatch(/\/MediaBox\s*\[\s*0 0 59[45](\.\d+)? 84[12]/);
+  expect(pdf.match(/\/Type\s*\/Page\b/g)!.length).toBe(await page.locator('.slide').count());
+  const [, width, height] = pdf.match(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)/)!;
+  expect(Number(width) / Number(height)).toBeCloseTo(16 / 9, 2);
 });
 
 test('each case shows what the project is beside its title', async ({ page }) => {
