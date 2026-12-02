@@ -53,7 +53,7 @@
   position: relative;
   flex: none;
   border-radius: 8px;
-  background: #fff;
+  background: var(--picture-mat);
   box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.6);
   transform-origin: 0 0;
 }
@@ -63,15 +63,15 @@
   font-family: var(--mono);
   font-size: 13px;
   line-height: 1.6;
-  color: rgb(255 255 255 / 0.72);
+  color: rgb(var(--glass-ink) / 0.72);
   cursor: auto;
   animation: overlay-fade 240ms ease 135ms both;
 }
 .viewer.is-closing .viewer-text { animation: overlay-fade 90ms ease reverse both; }
-.viewer-text .exhibit-caption { font-family: var(--sans); font-size: 15px; color: #fff; }
-.viewer-text .exhibit-caption > span:first-child { margin-right: 10px; font-family: var(--serif); font-style: italic; font-size: 15px; color: #fff; }
+.viewer-text .exhibit-caption { font-family: var(--sans); font-size: 15px; color: rgb(var(--glass-ink)); }
+.viewer-text .exhibit-caption > span:first-child { margin-right: 10px; font-family: var(--serif); font-style: italic; font-size: 15px; color: rgb(var(--glass-ink)); }
 .viewer-text .exhibit-keys { margin-top: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); column-gap: 24px; }
-.viewer-text .exhibit-keys li { font-family: var(--sans); font-size: 14px; color: rgb(255 255 255 / 0.84); }
+.viewer-text .exhibit-keys li { font-family: var(--sans); font-size: 14px; color: rgb(var(--glass-ink) / 0.84); }
 .viewer-text .exhibit-source { display: block; margin-top: 6px; }
 .viewer-close { position: fixed; top: 16px; right: 16px; }
 @media (prefers-reduced-motion: reduce) {
@@ -86,4 +86,4 @@
 .viewer-stage.is-marked .viewer-picture { inset: var(--mark-reach); }
 .viewer-stage.is-zoomed { cursor: grab; }
 .viewer-stage.is-zoomed:active { cursor: grabbing; }
-.viewer-hint { margin-top: 10px; font-family: var(--mono); font-size: 12px; color: rgb(255 255 255 / 0.5); }
+.viewer-hint { margin-top: 10px; font-family: var(--mono); font-size: 12px; color: rgb(var(--glass-ink) / 0.5); }

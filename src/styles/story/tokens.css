@@ -42,6 +42,8 @@
   /* Overlays (viewer, offer, zoom sign) sit on any theme, so their dark glass never flips. */
   --scrim: 20 19 17;
   --glass-ink: 242 239 232;
+  /* Screenshots and charts are drawn on white; their mat stays white in every theme. */
+  --picture-mat: #fff;
   --sans: "Pretendard Variable", system-ui, -apple-system, sans-serif;
   --serif: "Instrument", "Pretendard Variable", Georgia, serif;
   --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
