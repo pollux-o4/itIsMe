@@ -1,4 +1,5 @@
 import { MEDIA } from '../../lib/sheet';
+import { canFullscreen, enterFullscreen } from './fullscreen';
 import { THEME, VIEW, applyPreference, choosePreference, storedChoice, type Preference } from '../../lib/preferences';
 
 // The masthead's one reading-settings button (SPEC 4.1): view (ADR-0002), theme and full screen, in a panel
@@ -22,7 +23,6 @@ export function initializeViewMenu(signal: AbortSignal) {
   const fullscreen = menu.querySelector<HTMLButtonElement>('[data-fullscreen-toggle]')!;
   const automatic = matchMedia(MEDIA.sheet);
   const dark = matchMedia(THEME.system!.query);
-  const canFullscreen = () => Boolean(root.requestFullscreen);
 
   // The chapter being read stays in place across a view switch, since sheets and flow have different heights.
   const keepPlace = (change: () => void) => {
@@ -83,12 +83,8 @@ export function initializeViewMenu(signal: AbortSignal) {
   }, { signal });
   fullscreen.addEventListener('click', event => {
     setOpen(false, pointerOrKey(event));
-    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
-    // Sheets are landscape: a phone holding them turns to landscape where the browser allows it (Android); elsewhere the reader turns it.
-    const sheets = groups.view.pressed() === 'sheet';
-    root.requestFullscreen({ navigationUI: 'hide' })
-      .then(() => sheets ? (screen.orientation as ScreenOrientation & { lock?(o: string): Promise<void> }).lock?.('landscape') : undefined)
-      .catch(() => {});
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else enterFullscreen();
   }, { signal });
 
   // A system theme change applies only while the reader has not chosen one.

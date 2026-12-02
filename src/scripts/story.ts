@@ -7,6 +7,7 @@ import { initializeWorkPreview } from './story/work-preview';
 import { initializeContact } from './story/contact';
 import { initializeExhibitViewer } from './story/viewer';
 import { initializeFullscreenOffer } from './story/fullscreen-offer';
+import { initializeFullscreenMemory } from './story/fullscreen';
 import { initializeViewMenu } from './story/view-menu';
 import { initializeRenderBudget } from './story/render-budget';
 
@@ -24,6 +25,7 @@ function initializeStory() {
   initializePreviewSlot(controller.signal);
   initializeWorkPreview(controller.signal);
   initializeContact(controller.signal);
+  initializeFullscreenMemory(controller.signal);
   initializeExhibitViewer(controller.signal);
   initializeViewMenu(controller.signal);
   initializeFullscreenOffer(controller.signal);

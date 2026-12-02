@@ -1,3 +1,4 @@
+import { enterFullscreen } from './fullscreen';
 import { closeIcon } from './shared/icons';
 import { finePointer, reducedMotion } from './shared/media';
 
@@ -9,7 +10,7 @@ export function initializeFullscreenOffer(signal: AbortSignal) {
   const root = document.documentElement;
   // Phones lack the page fullscreen API (iPhone) or gain little from it; a choice already made is kept.
   if (!root.requestFullscreen || !finePointer().matches || document.fullscreenElement) return;
-  try { if (localStorage.getItem(SEEN)) return; } catch { return; }
+  try { if (localStorage.getItem(SEEN) || localStorage.getItem('itisme:fullscreen')) return; } catch { return; }
 
   const offer = document.createElement('div');
   offer.className = 'fullscreen-offer';
@@ -22,7 +23,7 @@ export function initializeFullscreenOffer(signal: AbortSignal) {
     setTimeout(() => offer.remove(), reducedMotion().matches ? 0 : 400);
   };
   offer.querySelector('.fullscreen-go')!.addEventListener('click', () => {
-    root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    enterFullscreen();
     dismiss();
   }, { signal });
   offer.querySelector('.fullscreen-skip')!.addEventListener('click', dismiss, { signal });
