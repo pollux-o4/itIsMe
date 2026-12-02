@@ -276,8 +276,9 @@
     background: #fff;
   }
 }
-@media screen and (max-width: 760px) {
-  /* On a phone the face sits beside the lead-in sentence and looks at it; the claim follows below. */
+@media screen and (max-width: 599px) {
+  /* Only a phone is too narrow for the claim beside the face: the face sits beside the lead-in sentence and looks at it; the claim follows below.
+     From 600px the face keeps the desktop arrangement, so the sentence never floats beside a tall picture. */
   .hero-grid { row-gap: 0; align-items: center; }
   .hero-words, .hero-about { display: contents; }
   .hero-portrait { grid-column: 1 / span 4; grid-row: 1; }
@@ -286,6 +287,8 @@
   .about-thesis { margin-top: clamp(24px, calc(var(--fit) * 4), 36px); }
   .about-motivation { margin-top: 12px; }
   .hero-title { margin-top: 28px; }
+}
+@media screen and (max-width: 760px) {
   .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero-stats div:nth-child(3) { padding-left: 0; border-left: 0; }
   .hero-stats div:nth-child(n + 3) { margin-top: 24px; }
