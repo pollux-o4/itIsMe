@@ -74,7 +74,7 @@ const [first] = portfolio.projects;
       <div class="preview-slot" aria-hidden="true">
         {portfolio.projects.map(project => (
           <figure class="preview-panel" data-preview={project.id} data-active={project.id === first.id ? '' : undefined}>
-            <div class="preview-frame"><PortfolioImage name={project.cover} width={640} alt="" sizes={`(max-width: 1099px) 1px, calc(${columns(1, 3)} - 30px)`}/></div>
+            <div class="preview-frame"><PortfolioImage name={project.cover} width={640} alt="" sizes={`calc(${columns(1, 3)} - 30px)`}/></div>
             <figcaption><span>Case {project.number}</span>{project.cardTitle} · {project.team}</figcaption>
           </figure>
         ))}
