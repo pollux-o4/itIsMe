@@ -11,7 +11,7 @@ export const cssDuration = (name: string) => {
 
 /** A CSS `cubic-bezier()` token as a progress function; Newton steps solve x(s) = t, so motion matches CSS. */
 export const cssEasing = (name: string): ((t: number) => number) => {
-  const [x1, y1, x2, y2] = (cssToken(name, '').match(/-?[\d.]+/g) ?? []).map(Number);
+  const [x1, y1, x2, y2] = (cssToken(name, '').match(/-?[\d.]+(?:e[-+]?\d+)?/gi) ?? []).map(Number);
   if ([x1, y1, x2, y2].some(Number.isNaN) || x1 === undefined) return t => t;
   const axis = (a: number, b: number) => (s: number) => ((1 - 3 * b + 3 * a) * s + (3 * b - 6 * a)) * s * s + 3 * a * s;
   const [x, y] = [axis(x1, x2), axis(y1, y2)];

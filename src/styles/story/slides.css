@@ -1,0 +1,176 @@
+/*
+  Sheets (ADR-0002). On landscape screens and on paper every .slide is one 1600x900 canvas.
+  Sizes inside are fixed canvas pixels; the screen scales the whole canvas with zoom, so a sheet
+  looks the same on any landscape display and prints as it was seen.
+  (--sheet) and (--flow) are defined once in src/lib/sheet.ts: sheets start where the canvas is shown large enough
+  that its smallest text (15px here) stays at 12px or more; below that the story reads as one flowing column.
+*/
+
+/* A sheet's leaf wrappers (deck/page-leaf.ts) take no box outside the deck's stage: flow and print lay out the page alone. */
+.leaf, .leaf-clip, .leaf-unclip { display: contents; }
+.leaf-shade, .leaf-cast, .leaf-clip + .leaf-clip { display: none; }
+
+/* A parked sheet (shared/deck.ts) is still a page of the story on paper. */
+:where(.slide[hidden]) { display: block; }
+@media print { .slide[hidden] { content-visibility: visible; } }
+
+/* Flow reading (phones, portrait tablets): later archive sheets continue the same list. */
+.archive .slide + .slide .archive-list { margin-top: 0; }
+.archive .slide + .slide .archive-columns,
+.timeline .slide + .slide .timeline-key { display: none; }
+
+@media print, (--sheet) {
+  .story-body {
+    /* The fit unit as a 1600x900 screen computes it, so every clamp() resolves to one canvas size. */
+    --fit: 14.4px;
+    --gutter: 56px;
+    --gap: 28px;
+    --sheet-pad: 56px;
+    --screen-room: 640px;
+    /* A sheet holds one claim and its picture, so the picture takes the room: the canvas less its padding, the point
+       label above the picture and a mark number's margin on either side. */
+    --picture-room: 680px;
+    --t-micro: 15px;
+    --t-micro-plus: 16px;
+    --t-small: 15px;
+  }
+  .hero, .index, .case, .archive, .timeline, .contact { padding-block: 0; }
+  .archive .slide + .slide .archive-columns { display: grid; }
+  .timeline .slide + .slide .timeline-key { display: flex; }
+  .timeline-key + .timeline-year { margin-top: 40px; }
+  /* Fitting closed content into 900px: tighter vertical rhythm only, never smaller type. */
+  .index-body { margin-top: 20px; }
+  .question { padding-block: 10px; row-gap: 6px; }
+  .work-row > summary { padding-block: 20px; }
+  .case-brief { margin-top: 28px; }
+  .archive-list { margin-top: 24px; }
+  /* The five steps read left to right as one row, so roles and process share the closing sheet. */
+  .case-next { margin-top: 32px; }
+  :is(.slide, .leaf-unclip) > .shell {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 1600px;
+    max-width: none;
+    min-height: 900px;
+    padding-block: var(--sheet-pad);
+  }
+  .evidence-list, .archive-list, .case-share, .case-disclosure { margin-top: 0; }
+  .evidence-list > li + li { margin-top: 0; }
+  /* On a sheet the sheet is the surface: no card inside the card, the claim and its proof lie on the paper itself. */
+  .evidence { padding: 0; border-radius: 0; background: none; align-items: center; }
+  /* Centred in its column, so a tall picture leaves even margins instead of an empty right half. */
+  .exhibit-frame { --frame-cap: var(--cap-sheet); justify-self: center; width: 100%; }
+  /* An archive row opens in place, so its sheet grows down from a fixed top; centring would lift the row under the
+     pointer. A case's details cover the sheet instead, so case sheets stay centred. */
+  :is(.slide, .leaf-unclip) > .shell:has(.work-row) { justify-content: flex-start; }
+  .case-disclosure { margin-top: 32px; }
+}
+
+@media (--sheet) {
+  /* A deck: one sheet fills the screen under the masthead and each wheel gesture, key or swipe turns exactly one page
+     like paper (deck/turner.ts). All sheets together are for print/PDF. */
+  html { --sheet-paged: 1; scrollbar-width: none; }
+  html::-webkit-scrollbar { display: none; }
+  /* Every sheet on stage is a leaf (deck/page-leaf.ts, page-fold.ts): the page in a box clipped along the fold, its back in
+     another, and three shadows, built around the page once and never moved. At rest the boxes add nothing; while the
+     page turns the flat page is only clipped and every other part moves by transform and opacity, all on one clock, so
+     the clip and the back always meet at the fold. Nothing of the page shows past the spine (its left edge), so a turned
+     page sweeps out of sight there instead of hanging over the desk as a pale strip. */
+  html[data-stage] .leaf {
+    display: block; position: relative;
+    width: calc(1600px * var(--sheet-scale)); height: calc(900px * var(--sheet-scale));
+    --leaf-reach: 400vmax;
+    clip-path: inset(-100vh -100vw -100vh 0);
+  }
+  html[data-stage] .leaf-clip { display: block; position: absolute; left: 0; top: 0; width: var(--leaf-reach); height: var(--leaf-reach); overflow: clip; transform-origin: 0 0; }
+  html[data-stage] .leaf-unclip { display: block; position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  html[data-stage] .leaf-shade { display: block; position: absolute; inset: 0; overflow: clip; pointer-events: none; }
+  html[data-stage] .leaf-cast { display: block; }
+  html[data-stage] .leaf:not(.is-turning) > :is(.leaf-shade, .leaf-clip + .leaf-clip) { visibility: hidden; }
+  html[data-stage] .leaf.is-turning :is(.leaf-clip + .leaf-clip, .leaf-clip + .leaf-clip > .leaf-unclip, .leaf-verso, .leaf-under, .leaf-crease, .leaf-cast) { will-change: transform, opacity; }
+  .leaf-under, .leaf-crease, .leaf-cast { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; pointer-events: none; }
+  /* The leaf's shadow on the page it uncovers, darkest along the fold. */
+  .leaf-under { width: 100px; height: 100px; background: linear-gradient(to right, rgb(0 0 0 / 0.36), rgb(0 0 0 / 0.12) 30%, transparent); }
+  /* The back of the page: plain paper of its chapter, lit along the bend and shadowed in the crease. */
+  .leaf-verso {
+    position: absolute; left: 0; top: 0; width: var(--leaf-w); height: var(--leaf-h);
+    transform-origin: 0 0; overflow: clip;
+    background: var(--paper-deep);
+    box-shadow: 0 0 24px rgb(0 0 0 / 0.28), 0 0 4px rgb(0 0 0 / 0.22);
+  }
+  .leaf-crease {
+    width: 100px; height: 100px;
+    background: linear-gradient(to left, rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.08) 5%, rgb(255 255 255 / 0.22) 13%, rgb(255 255 255 / 0.06) 32%, rgb(0 0 0 / 0.05) 60%, transparent);
+  }
+  /* The folded part's shadow on the rest of its own page. */
+  .leaf-cast {
+    width: var(--leaf-w); height: var(--leaf-h);
+    background: rgb(0 0 0 / 0.16); box-shadow: 0 0 28px 14px rgb(0 0 0 / 0.16);
+  }
+  /* A deck is a stage, not a scroll (shared/deck.ts): every sheet sits fixed in the same place under the masthead and only the
+     one on stage is rendered, the rest cost no layout, paint or pictures until they are near (deck/stock.ts), so turning a page moves nothing but the page; nothing scrolls, drifts or re-anchors. The page
+     being turned is drawn above the stage (deck/turner.ts). Sheets never scroll; the desk behind them is one quiet
+     surface in every chapter, so a page turning over the strip beside a sheet reads as paper in the air. The stage
+     waits for the pager (html[data-stage]): without script the sheets simply follow one another. */
+  .story-body { background: var(--desk); }
+  /* The sheet lies in the middle of the desk with the same margin on every side, like a slide in Keynote. */
+  .slide { display: grid; place-items: center; }
+  html[data-stage] { overflow: hidden; }
+  /* Chapters hold no layout of their own on stage; containment would trap the fixed sheets inside them. */
+  html[data-stage] .story-main > [data-chapter] { content-visibility: visible; contain: none; padding-block: 0; }
+  html[data-stage] .slide { position: fixed; inset: var(--masthead) 0 0; z-index: 1; overflow: clip; content-visibility: hidden; }
+  /* Until the pager parks it, a sheet has no box at all: Chromium only lets the browser's find into a parked sheet when
+     hidden="until-found" is there before its content is first skipped. */
+  html[data-stage] .slide:not([hidden], [data-deck]) { display: none; }
+  html[data-stage] .slide[data-deck] { content-visibility: visible; z-index: 2; }
+  /* Before the pager has staged a sheet (the first frames of a visit), the story's first sheet is on stage. */
+  html[data-stage]:not(:has(.slide[data-deck])) .story-main > [data-chapter]:first-child .slide:first-child { display: grid; content-visibility: visible; z-index: 2; }
+  html[data-stage] .slide[data-deck-leaf] { content-visibility: visible; z-index: 3; }
+  html[data-stage] .deck-pager { display: flex; }
+  /* Only the desk lies behind the masthead on stage, so the bar is the desk itself: one surface with one sheet on it. */
+  html[data-stage] .masthead { background: var(--desk); border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html:not([data-stage]) .hero { padding-top: var(--masthead); }
+  :is(.slide, .leaf-unclip) > .shell { background: var(--paper); }
+  /* The sheet's shadow belongs to its place on the desk, not to the page: a leaf is clipped at the spine, which would cut
+     the shadow there, and a sheet always lies in that place, so it stays still while pages turn. */
+  html[data-stage] .story-body::before {
+    content: "";
+    position: fixed;
+    inset: var(--masthead) 0 0;
+    z-index: 0;
+    margin: auto;
+    width: calc(1600px * var(--sheet-scale));
+    height: calc(900px * var(--sheet-scale));
+    box-shadow: 0 0 0 1px var(--sheet-edge), 0 1px 2px var(--sheet-edge), 0 14px 40px var(--sheet-shadow);
+    pointer-events: none;
+  }
+  html:not([data-stage]) .slide > .shell { box-shadow: 0 0 0 1px var(--sheet-edge); }
+  .story-body {
+    /* Unitless ratio of two lengths: the canvas scale that fits under the masthead. */
+    /* The desk shows an even margin round the sheet, but the margin gives way before text would drop under the screen
+       minimum: never smaller than the scale without it, nor than sheet.ts's MIN_SCALE. */
+    --sheet-fit: min(tan(atan2(100vw - 16px, 1600px)), tan(atan2(100svh - var(--masthead), 900px)));
+    --sheet-scale: min(var(--sheet-fit), max(sheet(min-scale), min(tan(atan2(100vw - 2 * var(--desk-gap), 1600px)), tan(atan2(100svh - var(--masthead) - 2 * var(--desk-gap), 900px)))));
+    --desk-gap: clamp(12px, 2.2vmin, 28px);
+  }
+  /* A case's details open as the sheet's other face, within the same 16:9 canvas: they cover the case instead of
+     lengthening it, so opening them scrolls nothing. The summary stays on top as the way back. */
+  :is(.slide, .leaf-unclip) > .shell:has(.case-disclosure) { position: relative; }
+  .case-disclosure[open] {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    margin: 0;
+    padding: var(--sheet-pad) var(--gutter);
+    border: 0;
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .case-disclosure[open] > summary { border-bottom: 1px solid var(--line-strong); }
+  :is(.slide, .leaf-unclip) > .shell { zoom: var(--sheet-scale); }
+  /* Sheets are sized under the masthead, so it stays put instead of sliding away while reading down. */
+  .masthead.is-scroll-hidden { transform: none; }
+}

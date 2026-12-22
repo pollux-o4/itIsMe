@@ -18,9 +18,21 @@
   Paper, ink and one signal colour. Signal fills marks and bars; text that must be
   read in the signal hue uses --signal-ink, which keeps 4.5:1 on paper.
 */
+/* On the root, so html (scroll padding of sheets) and every chapter read the same masthead height. */
+:root {
+  --masthead: 72px;
+  /* Margin a figure mark's number needs beside the picture: 3px mark border + 1px frame + 3px gap + 20px badge. */
+  --mark-reach: 27px;
+}
+
 .story-body {
   --paper: #eeebe4;
   --paper-deep: #e5e1d7;
+  /* The one surface every 16:9 sheet and the masthead rest on, the same in every chapter: the paper's own hue a step
+     deeper, so the sheet stands out by light and shadow. Muted text on it keeps 4.5:1. */
+  --desk: #e0dbd0;
+  --sheet-edge: rgb(70 58 36 / 0.12);
+  --sheet-shadow: rgb(70 58 36 / 0.2);
   --ink: #141311;
   --ink-soft: #3b3933;
   --muted: #625e55;
@@ -34,6 +46,9 @@
   --stage-inset: 7%;
   /* Overlays (viewer, offer, zoom sign) sit on any theme, so their dark glass never flips. */
   --scrim: 20 19 17;
+  --glass-ink: 242 239 232;
+  /* Screenshots and charts are drawn on white; their mat stays white in every theme. */
+  --picture-mat: #fff;
   --sans: "Pretendard Variable", system-ui, -apple-system, sans-serif;
   --serif: "Instrument", "Pretendard Variable", Georgia, serif;
   --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
@@ -45,7 +60,6 @@
   --scroll-duration: 840ms;
   /* A damped spring with about 3% overshoot: settles like a macOS control, never bounces. */
   --spring: linear(0, 0.089, 0.278, 0.486, 0.671, 0.815, 0.916, 0.979, 1.014, 1.029, 1.031, 1.028, 1.022, 1.015, 1.01, 1.005, 1.002, 1, 0.999, 0.999, 1);
-  --masthead: 72px;
   /*
     One reading width for the whole story. Past it the page only adds margin, so on a
     large monitor the eye still travels a laptop's distance between claim and picture.
@@ -69,14 +83,24 @@
   --t-title: clamp(30px, calc(var(--fit) * 3.4), 56px);
   --t-head: clamp(20px, calc(var(--fit) * 1.75), 26px);
   --t-body: clamp(16px, calc(var(--fit) * 1.25), 18px);
+  /* Labels, meta and axis text. Sheets raise them so a canvas scaled to 0.8 still shows 12px (ADR-0002). */
+  --t-micro: 12px;
+  --t-micro-plus: 13px;
+  --t-small: 14px;
   color-scheme: light;
 }
 
-/* Night chapters swap the same tokens, so every component follows without overrides. */
-.story-body .is-night,
-.story-body .masthead.on-night {
+/*
+  The dark theme swaps the same tokens, so every component follows without overrides. Every chapter shares one paper:
+  the story reads as one document, and the chrome never changes tone between pages.
+  The theme sits on <html data-theme> (preferences.ts), which steps aside while printing: paper stays light.
+*/
+:root[data-theme="dark"] .story-body {
   --paper: #131210;
   --paper-deep: #1c1b18;
+  --desk: #1b1b1c;
+  --sheet-edge: rgb(0 0 0 / 0.3);
+  --sheet-shadow: rgb(0 0 0 / 0.35);
   --ink: #eeebe4;
   --ink-soft: #d3cfc5;
   --muted: #a39e93;

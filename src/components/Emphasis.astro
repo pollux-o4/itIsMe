@@ -1,6 +1,7 @@
 ---
 import { emphasisParts } from '../lib/emphasis';
+import NumberText from './NumberText.astro';
 interface Props { text: string; }
 const parts = emphasisParts(Astro.props.text);
 ---
-{parts.map(part => part.strong ? <strong class="key-phrase">{part.text}</strong> : part.text)}
+{parts.map(part => part.strong ? <strong class="key-phrase"><NumberText text={part.text}/></strong> : <NumberText text={part.text}/>)}

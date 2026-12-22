@@ -4,16 +4,12 @@
  */
 export function createChapterMap(sections: HTMLElement[]) {
   let tops: number[] = [];
-  let bottoms: number[] = [];
   let scrollable = 0;
   let dirty = true;
 
   function measure() {
     const y = window.scrollY;
-    // Read all geometry in one batch before anyone writes styles.
-    const rects = sections.map(section => section.getBoundingClientRect());
-    tops = rects.map(rect => rect.top + y);
-    bottoms = rects.map(rect => rect.bottom + y);
+    tops = sections.map(section => section.getBoundingClientRect().top + y);
     scrollable = document.documentElement.scrollHeight - window.innerHeight;
     dirty = false;
   }
@@ -33,10 +29,8 @@ export function createChapterMap(sections: HTMLElement[]) {
     locate(y: number, readingEdge: number) {
       if (dirty) measure();
       const active = Math.max(0, lastAtOrAbove(y + readingEdge));
-      const under = lastAtOrAbove(y + 32);
       return {
         active: sections[active] as HTMLElement | undefined,
-        beneath: under >= 0 && bottoms[under] > y + 32 ? sections[under] : undefined,
         progress: scrollable > 0 ? Math.min(1, Math.max(0, y / scrollable)) : 0,
       };
     },

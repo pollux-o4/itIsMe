@@ -1,0 +1,24 @@
+---
+// The whole timeline as one small picture, so Q4 carries a visual like the case questions do.
+import { portfolio } from '../../../lib/portfolio';
+import { recordChart } from '../../../lib/timeline';
+interface Props { class?: string }
+const { months, spans, stacks, years } = recordChart(portfolio.timeline);
+const W = 320, H = 200, PAD = 16, BASE = 138, GAP = 3;
+const step = (W - PAD * 2) / months;
+const x = (month: number) => PAD + month * step;
+const size = step - GAP;
+// Blocks stretch so the busiest month reaches the top: the chart fills its frame whatever the record holds.
+const tall = Math.max(...stacks.map(stack => stack.projects + stack.certs));
+const h = (BASE - PAD) / tall - GAP;
+const y = (i: number) => BASE - (i + 1) * (h + GAP);
+---
+<svg class={Astro.props.class} viewBox={`0 0 ${W} ${H}`} role="img" aria-hidden="true">
+  {stacks.map((stack, month) => [
+    ...Array.from({ length: stack.projects }, (_, i) => <rect x={x(month) + GAP / 2} y={y(i)} width={size} height={h} rx="2" fill="#141311" fill-opacity="0.28"/>),
+    ...Array.from({ length: stack.certs }, (_, i) => <rect x={x(month) + GAP / 2} y={y(stack.projects + i)} width={size} height={h} rx="2" fill="#ff4d1a"/>),
+  ])}
+  <line x1={PAD} x2={W - PAD} y1={BASE + 2} y2={BASE + 2} stroke="#141311" stroke-opacity="0.3"/>
+  {spans.map((span, i) => <rect x={x(span.from) + 1} y={BASE + 10 + (i % 2) * 10} width={(span.to - span.from + 1) * step - 2} height="6" rx="3" fill="#141311" fill-opacity={span.career ? 0.85 : 0.16}/>)}
+  {years.map(({ year, at }) => <text x={x(at)} y={H - 12} font-size="11" font-family="ui-monospace, monospace" fill="#625e55">{year}</text>)}
+</svg>

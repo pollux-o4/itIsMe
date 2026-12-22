@@ -6,8 +6,11 @@ import { initializePreviewSlot } from './story/preview-slot';
 import { initializeWorkPreview } from './story/work-preview';
 import { initializeContact } from './story/contact';
 import { initializeExhibitViewer } from './story/viewer';
-import { initializeFullscreenOffer } from './story/fullscreen-offer';
+import { initializeViewOffer } from './story/view-offer';
+import { initializeFullscreenMemory } from './story/fullscreen';
+import { initializeViewMenu } from './story/view-menu';
 import { initializeRenderBudget } from './story/render-budget';
+import { initializeDeck } from './story/deck';
 
 let dispose = () => {};
 function initializeStory() {
@@ -18,13 +21,16 @@ function initializeStory() {
   initializeRenderBudget(controller.signal);
   initializeAnchors(controller.signal);
   initializeNavigation(controller.signal);
+  initializeDeck(controller.signal);
   initializeReveal(controller.signal);
   initializeSplitDemo(controller.signal);
   initializePreviewSlot(controller.signal);
   initializeWorkPreview(controller.signal);
   initializeContact(controller.signal);
+  initializeFullscreenMemory(controller.signal);
   initializeExhibitViewer(controller.signal);
-  initializeFullscreenOffer(controller.signal);
+  initializeViewMenu(controller.signal);
+  initializeViewOffer(controller.signal);
   initializePrinting(controller.signal);
 }
 

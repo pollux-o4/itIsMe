@@ -1,0 +1,9 @@
+---
+import { numberRuns } from '../lib/typography';
+interface Props { text: string; }
+// Prose with numbers kept whole on every engine (see numberRuns).
+---
+{numberRuns(Astro.props.text).map(run => run.whole ? <span class="nowrap">{run.text}</span> : run.text)}
+<style>
+  .nowrap { white-space: nowrap; }
+</style>

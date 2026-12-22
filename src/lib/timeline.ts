@@ -104,3 +104,33 @@ export const stackCerts = <T extends { month: number }>(certs: T[]) => {
     return { cert, row };
   });
 };
+
+/** One line summing up the record for the index's last question, read from the timeline itself (no typed numbers). */
+export const recordSummary = (timeline: Timeline) => {
+  const items = timeline.flatMap(entry => entry.items);
+  const count = (kind: LegendKind) => legend(items).find(rule => rule.kind === kind)!.count;
+  const [first, last] = [timeline[0].date, lastMonth(timeline)].map(date => date.split('.').map(Number));
+  const months = (last[0] - first[0]) * 12 + last[1] - first[1] + 1;
+  return `**${months}개월** 동안 교육 ${count('course')}건, 프로젝트 ${count('project')}건, 자격증 ${count('cert')}건을 꾸준히 쌓았습니다.`;
+};
+
+/** Months since the record began: "2025.05–06" → its start month, "2026.03" → absolute index. */
+const monthIndex = (date: string) => { const [y, m] = date.slice(0, 7).split(".").map(Number); return y * 12 + m - 1; };
+const rangeEnd = (date: string) => date.includes("–") ? `${date.slice(0, 5)}${date.split("–")[1]}` : date;
+
+/** The record folded into month columns for the index's small chart: spans for bars, a stack per month for the rest. */
+export const recordChart = (timeline: Timeline) => {
+  const origin = monthIndex(timeline[0].date);
+  const months = monthIndex(lastMonth(timeline)) - origin + 1;
+  const spans: { from: number; to: number; career: boolean }[] = [];
+  const stacks = Array.from({ length: months }, () => ({ projects: 0, certs: 0 }));
+  for (const entry of timeline) for (const item of entry.items) {
+    const at = monthIndex(entry.date) - origin;
+    if (isBar(item)) spans.push({ from: at, to: monthIndex(item.until ?? rangeEnd(entry.date)) - origin, career: isCareer(item) });
+    else if (item.kind === "cert") stacks[at].certs++;
+    else stacks[at].projects++;
+  }
+  const years = Array.from(new Set(timeline.map(entry => entry.date.slice(0, 4))))
+    .map(year => ({ year, at: Math.max(0, Number(year) * 12 - origin) }));
+  return { months, spans, stacks, years };
+};

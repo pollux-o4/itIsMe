@@ -5,9 +5,9 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.12);
-  color: rgb(255 255 255 / 0.84);
+  background: rgb(var(--glass-ink) / 0.12);
+  color: rgb(var(--glass-ink) / 0.84);
   transition: background 200ms ease, color 200ms ease;
 }
-.overlay-icon-button:hover { background: rgb(255 255 255 / 0.24); color: #fff; }
+.overlay-icon-button:hover { background: rgb(var(--glass-ink) / 0.24); color: rgb(var(--glass-ink)); }
 @keyframes overlay-fade { from { opacity: 0; } }

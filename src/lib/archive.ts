@@ -19,3 +19,19 @@ export const archiveGroups = ({ otherProjectCategories, otherProjects }: Pick<Po
     works: byCategory.get(category.id)!.map(work => ({ ...work, number: ++number, links: linksOf(work) })),
   }));
 };
+
+/**
+ * Packs whole groups onto 16:9 sheets (ADR-0002) in order. A row counts 1, a group head 0.5;
+ * the first sheet also carries the chapter head, so it holds less. check-slides measures the result.
+ */
+export const archiveSheets = <G extends { works: unknown[] }>(groups: G[], first = 5.5, rest = 7) => {
+  const sheets: G[][] = [[]];
+  let room = first;
+  for (const group of groups) {
+    const size = group.works.length + 0.5;
+    if (size > room && sheets.at(-1)!.length) { sheets.push([]); room = rest; }
+    sheets.at(-1)!.push(group);
+    room -= size;
+  }
+  return sheets;
+};

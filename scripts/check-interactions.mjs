@@ -65,15 +65,15 @@ document.querySelectorAll = s => selectors[s] ?? [];
 document.getElementById = () => null;
 const media = {}; const matchMedia = q => (media[q] ??= Object.assign(new EventTarget(), { matches: !q.includes('reduced') }));
 const sandbox = {
-  document, window, matchMedia, AbortController, location: { hash: '', pathname: '/', search: '' }, history: { scrollRestoration: 'auto', pushState() {}, replaceState() {} }, performance: { getEntriesByType: () => [], now: () => 0 }, HTMLDetailsElement: Element, IntersectionObserver: undefined,
+  document, window, matchMedia, AbortController, location: { hash: '', pathname: '/', search: '' }, history: { scrollRestoration: 'auto', pushState() {}, replaceState() {} }, performance: { getEntriesByType: () => [], now: () => 0 }, HTMLDetailsElement: Element, IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} },
   ResizeObserver: class { observe() {} disconnect() {} },
   navigator: { clipboard: { writeText: async value => { if (failCopy) throw new Error('denied'); copied = value; } } },
   requestAnimationFrame: cb => { frames.push(cb); return frames.length; }, cancelAnimationFrame: () => {}, clearTimeout: () => {},
-  getComputedStyle: () => ({ top: '0px' }),
+  getComputedStyle: () => ({ top: '0px', getPropertyValue: () => '' }),
 };
 const modules = new Map();
-// Node-style resolution for the two shapes the story uses: a file module or a folder with index.ts.
-const resolveModule = base => existsSync(`${base}.ts`) ? `${base}.ts` : `${base}/index.ts`;
+// Node-style resolution for the shapes the story uses: an explicit .ts path (shared with Node-run config), a file module, or a folder with index.ts.
+const resolveModule = base => base.endsWith('.ts') ? base : existsSync(`${base}.ts`) ? `${base}.ts` : `${base}/index.ts`;
 function load(file) {
   if (modules.has(file)) return modules.get(file).exports;
   const module = { exports: {} };
@@ -105,9 +105,9 @@ emit(rows[0], 'focus');
 assert.equal(activePanel(), 'first-fixture');
 emit(rows[1], 'focus');
 
-// Printing opens folded detail and restores it afterwards.
+// Printing keeps folded detail as the reader left it (ADR-0002: paper shows the sheet as seen).
 emit(window, 'beforeprint'); emit(window, 'beforeprint');
-assert.deepEqual(details.map(d => d.open), [true, true]);
+assert.deepEqual(details.map(d => d.open), [false, true]);
 emit(window, 'afterprint');
 assert.deepEqual(details.map(d => d.open), [false, true]);
 emit(printButton, 'click');

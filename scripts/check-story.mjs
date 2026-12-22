@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { plainText } from '../src/lib/emphasis.ts';
+import { INVISIBLE_MARKS } from '../src/lib/typography.ts';
 const p = JSON.parse(readFileSync("src/data/portfolio.json", "utf8"));
 const html = readFileSync("dist/index.html", "utf8");
-const readable = html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, '');
+const readable = html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(INVISIBLE_MARKS, '').replace(/\s+/g, '');
 const includesText = value => readable.includes(plainText(value).replace(/\s+/g, ''));
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
 assert.equal(ids.length, new Set(ids).size, "Duplicate page IDs");
@@ -17,7 +18,7 @@ for (const project of p.projects) {
     html.includes(`id="${project.id}-evidence"`),
     `Missing inline evidence: ${project.id}`,
   );
-  for (const key of ['role','summary','outcomeLabel','outcome','outcomeNote','cardTitle','cardRole','navigationLabel'])
+  for (const key of ['role','outcomeLabel','outcome','outcomeNote','cardTitle','cardRole','navigationLabel'])
     assert(includesText(project[key]), `Missing visible project brief: ${project.id}/${key}`);
   for (const value of [project.question.label, project.question.evidence, ...Object.values(project.narrative)])
     assert(includesText(value), `Missing case narrative: ${project.id}`);
@@ -36,7 +37,7 @@ for (const project of p.projects) {
 }
 for (const entry of p.timeline) for (const item of entry.items) assert(includesText(item.text), `Missing timeline item: ${entry.date}`);
 for (const year of p.timelineYears) assert(includesText(year.note), `Missing year note: ${year.year}`);
-for (const value of [p.motto, ...Object.values(p.about)]) assert(includesText(value), 'Missing self-introduction in own words');
+for (const value of [p.about.lead, ...p.about.strengths.flatMap(item => [item.keyword, item.proof])]) assert(includesText(value), 'Missing self-introduction in own words');
 assert.equal((html.match(/data-preview="[^"]+"[^>]*data-active/g) || []).length, 1, 'Exactly one default preview panel');
 assert(html.indexOf('class="hero-portrait"') < html.indexOf('class="hero-words"'), 'Portrait must precede the words it looks at (SPEC 2.1)');
 for (const project of p.projects) {

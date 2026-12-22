@@ -15,9 +15,10 @@ git merge-base --is-ancestor main dev  # 실패하면 먼저: git merge --no-ff 
 ```bash
 git switch main && git pull --ff-only
 git merge --squash dev
-git commit                              # 제목: 반영 요약 · 본문: 관심사 목록
+git commit                              # 제목: release: itIsMe x.y.z · 본문: 새 기능·개선·버그 수정
+git tag vx.y.z
 git switch dev && git merge --no-ff main -m "chore: sync main into dev"
-git push origin main dev
+git push origin main dev vx.y.z
 ```
 
 ## 성공 확인

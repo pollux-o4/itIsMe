@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 const directory = 'src/styles/story';
+// The 16:9 sheet threshold is not a tier: CSS names it (--sheet)/(--flow), defined in src/lib/sheet.ts.
 const tiers = new Set([420, 599, 760, 761, 1099, 1100]);
 let errors = 0;
 
@@ -61,10 +62,23 @@ function check(file, content) {
   }
 }
 
+// Paper is not a screen: a printer's page width must never pick a phone or tablet layout (ADR-0002, print = 16:9 sheets).
+// Small-screen rules name `screen`; large-screen rules also name `print`, so paper always gets the desktop canvas.
+function checkMediaTargets(file, content) {
+  content.split('\n').forEach((text, index) => {
+    const media = /@media([^{]*)/.exec(text)?.[1];
+    if (!media || !/width/.test(media)) return;
+    if (/max-width/.test(media) && !/\bscreen\b/.test(media)) report(file, index + 1, `max-width 조건은 screen으로 한정: ${media.trim()}`);
+    if (/min-width/.test(media) && !/\b(print|screen)\b/.test(media)) report(file, index + 1, `min-width 조건은 print도 포함: ${media.trim()}`);
+  });
+}
+
 for (const entry of readdirSync(directory, { withFileTypes: true })) {
   if (!entry.isFile() || !entry.name.endsWith('.css')) continue;
   const file = path.join(directory, entry.name);
-  check(file, readFileSync(file, 'utf8'));
+  const content = readFileSync(file, 'utf8');
+  check(file, content);
+  checkMediaTargets(file, content);
 }
 if (errors) process.exitCode = 1;
 else console.log('화면 너비·유동 크기 검사 통과');

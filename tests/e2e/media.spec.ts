@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-test('portrait uses the embedded original and enough pixels for a high-density display', async ({ browser }) => {
+test('portrait uses the embedded original and enough pixels for a high-density display', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   const page = await context.newPage();
-  await page.goto('http://127.0.0.1:4323/itIsMe/');
+  await page.goto(baseURL!);
   const result = await page.locator('.hero-portrait img').evaluate(async element => {
     const displayed = element as HTMLImageElement;
     const original = new Image();

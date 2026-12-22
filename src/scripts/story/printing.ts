@@ -1,9 +1,8 @@
 export function initializePrinting(signal: AbortSignal) {
-  const details = [...document.querySelectorAll<HTMLDetailsElement>('[data-disclosure]')];
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-print]')];
   const status = document.querySelector<HTMLElement>('[data-print-status]');
   const images = [...document.querySelectorAll<HTMLImageElement>('img[data-print-src]')];
-  let snapshot: { details: boolean[]; images: { src: string; srcset: string | null; loading: string | null }[] } | null = null;
+  let snapshot: { images: { src: string; srcset: string | null; loading: string | null }[] } | null = null;
   let preparing = false;
   buttons.forEach(button => {
     button.hidden = false;
@@ -11,13 +10,11 @@ export function initializePrinting(signal: AbortSignal) {
     button.removeAttribute('aria-busy');
   });
 
-  function expandForPrint() {
+  function useOriginalsForPrint() {
     if (snapshot) return;
     snapshot = {
-      details: details.map(detail => detail.open),
       images: images.map(image => ({ src: image.src, srcset: image.getAttribute('srcset'), loading: image.getAttribute('loading') })),
     };
-    details.forEach(detail => { detail.open = true; });
     images.forEach(image => {
       image.loading = 'eager';
       image.removeAttribute('srcset');
@@ -25,11 +22,10 @@ export function initializePrinting(signal: AbortSignal) {
     });
   }
 
-  function restoreAfterPrint() {
+  function restoreScreenImages() {
     if (!snapshot) return;
     const previous = snapshot;
     snapshot = null;
-    details.forEach((detail, index) => { detail.open = previous.details[index]; });
     images.forEach((image, index) => {
       const saved = previous.images[index];
       image.src = saved.src;
@@ -40,14 +36,14 @@ export function initializePrinting(signal: AbortSignal) {
     });
   }
 
-  window.addEventListener('beforeprint', expandForPrint, { signal });
-  window.addEventListener('afterprint', restoreAfterPrint, { signal });
+  window.addEventListener('beforeprint', useOriginalsForPrint, { signal });
+  window.addEventListener('afterprint', restoreScreenImages, { signal });
   buttons.forEach(button => button.addEventListener('click', async () => {
     if (preparing) return;
     preparing = true;
     if (status) status.textContent = '';
     buttons.forEach(item => { item.disabled = true; item.setAttribute('aria-busy', 'true'); });
-    expandForPrint();
+    useOriginalsForPrint();
     const pending = new AbortController();
     const abort = () => pending.abort();
     signal.addEventListener('abort', abort, { once: true });
@@ -73,10 +69,10 @@ export function initializePrinting(signal: AbortSignal) {
       clearTimeout(timer);
       signal.removeEventListener('abort', abort);
       // Some browsers return from print() before the dialog closes; afterprint owns success cleanup.
-      if (!printStarted) restoreAfterPrint();
+      if (!printStarted) restoreScreenImages();
       preparing = false;
       if (!signal.aborted) buttons.forEach(item => { item.disabled = false; item.removeAttribute('aria-busy'); });
     }
   }, { signal }));
-  signal.addEventListener('abort', restoreAfterPrint, { once: true });
+  signal.addEventListener('abort', restoreScreenImages, { once: true });
 }

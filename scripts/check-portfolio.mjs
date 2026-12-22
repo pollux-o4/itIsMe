@@ -26,7 +26,7 @@ rejects(p => p.projects[0].cover = '../portrait');
 rejects(p => p.timeline[0].items = []);
 rejects(p => p.timeline[0].items[0].kind = 'misc');
 rejects(p => p.timeline.push({ date: '2027.01', items: [{ text: '새 항목', kind: 'project' }] }));
-rejects(p => delete p.about.motivation);
+rejects(p => delete p.about.strengths);
 rejects(p => p.projects[0].evidence = p.projects[0].evidence.slice(0, 1));
 rejects(p => { const item = p.projects[0].evidence.find(e => e.figure) ?? p.projects[0].evidence[0]; item.visual = 'split'; item.figure = { image: 'x', width: 1, height: 1, alt: 'a', caption: 'c', marks: [] }; });
 rejects(p => { const item = p.projects.flatMap(x => x.evidence).find(e => e.figure); item.figure.marks = [{ x: 0.9, y: 0, w: 0.5, h: 0.1, label: 'out of frame' }]; });

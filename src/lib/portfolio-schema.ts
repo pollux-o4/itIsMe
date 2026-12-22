@@ -32,14 +32,13 @@ export const portfolioSchema = z
     name: text,
     english: text,
     role: text,
-    motto: text,
     headline: text,
-    about: z.object({ lead: text, thesis: text, motivation: text }),
+    about: z.object({ lead: text, strengths: z.array(z.object({ keyword: text, proof: text })).min(1) }),
     email: z.email(),
     sourceDate: text,
     // A highlight states its value, or names a metric the page derives from the record (SSoT).
     highlights: z
-      .array(z.object({ value: text.optional(), metric: z.enum(["projects"]).optional(), label: text }))
+      .array(z.object({ value: text.optional(), metric: z.enum(["projects", "storeApps"]).optional(), label: text }))
       .min(1)
       .refine(items => items.every(item => Boolean(item.value) !== Boolean(item.metric)), { message: 'Each highlight needs exactly one of value or metric.' }),
     projects: z
@@ -59,14 +58,13 @@ export const portfolioSchema = z
           period: text,
           team: text,
           role: text,
-          summary: text,
           outcomeLabel: text,
           outcome: text,
           outcomeNote: text,
           tags: z.array(text),
           source: text,
           kind: z.enum(["validation", "safety", "service"]),
-          narrative: z.object({ problem: text, decision: text, action: text, verification: text, limits: text }),
+          narrative: z.object({ intro: text, limits: text }),
           contribution: z.object({ mine: z.array(text).min(1), team: z.array(text).min(1) }),
           facts: z.array(z.object({ value: text, label: text })),
           details: z.array(z.object({ heading: text, text: text })),
@@ -97,6 +95,8 @@ export const portfolioSchema = z
       }),
     ),
     timelineYears: z.array(z.object({ year: z.string().regex(/^\d{4}$/), note: text })).min(1),
+    recordQuestion: text,
+    timelineTitle: text,
     timeline: z.array(z.object({
       date: z.string().regex(/^\d{4}\.\d{2}(?:–\d{2})?$/),
       // career marks paid work: shown in the timeline, left out of the project count.

@@ -2,7 +2,9 @@ import { createChapterMap } from './shared/chapter-map';
 import { reducedMotion } from './shared/media';
 import { createAnchorScroller } from './shared/anchor-scroll';
 import { isScrollLocked } from './shared/scroll-lock';
+import { createReaderMotion } from './shared/reader-motion';
 import { createSelection } from './shared/selection';
+import { isDeck, PRESENT, presentedSheet, sheets } from './shared/deck';
 
 export function initializeNavigation(signal: AbortSignal) {
   const navLinks = [...document.querySelectorAll<HTMLAnchorElement>('.story-nav a')];
@@ -15,22 +17,32 @@ export function initializeNavigation(signal: AbortSignal) {
   const current = createSelection(navLinks, link => link.hash.slice(1), (link, on) => {
     if (on) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');
   });
-  let lastY: number | undefined;
-  let directionStartY = 0;
-  let direction = 0;
+  /** px read one way since the last turn: positive down, negative up. */
+  let run = 0;
   let frame = 0;
   // Viewport reads are lazy: reading innerHeight during init forces the first layout synchronously.
-  let readingEdge: number | undefined;
+  let edge: number | undefined;
+  const readingEdge = () => (edge ??= Math.max(140, window.innerHeight * 0.25));
+  const reader = createReaderMotion(sheets(), readingEdge);
+
+  /** Where the reader is: in a deck, the sheet shown (deck.ts); in flow, the scroll position. */
+  function where() {
+    if (isDeck()) {
+      const sheet = presentedSheet();
+      const all = sheets();
+      const chapter = sheet?.closest<HTMLElement>('[data-chapter]') ?? undefined;
+      return { active: chapter, progress: all.length > 1 && sheet ? all.indexOf(sheet) / (all.length - 1) : 0, scrolled: Boolean(sheet && all.indexOf(sheet) > 0) };
+    }
+    const y = window.scrollY;
+    reader.start();
+    return { ...chapters.locate(y, readingEdge()), scrolled: y > 24 };
+  }
 
   function updateLocation() {
     frame = 0;
-    const y = window.scrollY;
-    readingEdge ??= Math.max(140, window.innerHeight * 0.25);
-    const state = chapters.locate(y, readingEdge);
-    lastY ??= y;
+    const state = where();
     if (progress) progress.style.transform = `scaleX(${state.progress})`;
-    masthead?.classList.toggle('on-night', Boolean(state.beneath?.classList.contains('is-night')));
-    masthead?.classList.toggle('is-scrolled', y > 24);
+    masthead?.classList.toggle('is-scrolled', state.scrolled);
     const id = state.active?.id ?? '';
     if (!current.select(id)) return;
     const link = current.get(id);
@@ -44,33 +56,27 @@ export function initializeNavigation(signal: AbortSignal) {
   }
   function relayout() {
     chapters.invalidate();
+    reader.invalidate();
     scheduleLocation();
   }
 
-  // Scroll and resize while a modal holds the scroll lock are not the reader moving.
-  const rebase = () => { lastY = directionStartY = window.scrollY; direction = 0; };
-
   function updateMasthead() {
-    const y = Math.max(0, window.scrollY);
-    if (isScrollLocked()) { lastY = y; return; }
-    const nextDirection = Math.sign(y - (lastY ?? y));
-    if (nextDirection && nextDirection !== direction) {
-      direction = nextDirection;
-      directionStartY = lastY ?? y;
-    }
-    if (masthead) {
-      if (y < 120 || (direction < 0 && directionStartY - y >= 12)) masthead.classList.remove('is-scroll-hidden');
-      else if (direction > 0 && y - directionStartY >= 24 && !masthead.contains(document.activeElement)) masthead.classList.add('is-scroll-hidden');
-    }
-    lastY = y;
+    // Scrolling while a modal holds the scroll lock is not the reader moving, nor is anything on a stage.
+    if (isScrollLocked() || isDeck()) return reader.reset();
+    const moved = reader.step();
+    run = Math.sign(moved) === -Math.sign(run) ? moved : run + moved;
+    if (window.scrollY < 120 || run <= -12) masthead?.classList.remove('is-scroll-hidden');
+    else if (run >= 24 && !masthead?.contains(document.activeElement)) masthead?.classList.add('is-scroll-hidden');
     scheduleLocation();
   }
 
   window.addEventListener('scroll', updateMasthead, { passive: true, signal });
+  window.addEventListener(PRESENT, scheduleLocation, { signal });
   window.addEventListener('resize', () => {
     if (!isScrollLocked()) masthead?.classList.remove('is-scroll-hidden');
-    readingEdge = undefined;
-    rebase();
+    edge = undefined;
+    reader.reset();
+    run = 0;
     relayout();
   }, { signal });
   masthead?.addEventListener('focusin', () => masthead.classList.remove('is-scroll-hidden'), { signal });
@@ -101,9 +107,10 @@ export function initializeAnchors(signal: AbortSignal) {
     if (!target) return;
     event.preventDefault();
     if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    scroller.go(target);
+    // After the move: on a sheet off stage nothing can take the focus.
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
-    scroller.go(target);
   }, { signal });
   window.addEventListener('hashchange', () => {
     const target = targetOf(location.hash);
