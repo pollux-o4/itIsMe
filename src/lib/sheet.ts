@@ -34,8 +34,9 @@ export const SHEET_CONDITIONS = [
 export const FLOW_CONDITIONS = [
   `(max-width: ${MIN_VIEWPORT.width - 1}px)`,
   `(max-height: ${MIN_VIEWPORT.height - 1}px)`,
-  // A ratio just under 4/3 stands in for "less than", which media queries cannot say.
-  `(max-aspect-ratio: ${MIN_ASPECT.width * 1000 - 1}/${MIN_ASPECT.height * 1000})`,
+  // A ratio just under 4/3 stands in for "less than", which media queries cannot say. The step is finer than any whole
+  // pixel size can fall between (below a height of 100,000px), so every viewport is either a sheet or flow.
+  `(max-aspect-ratio: ${MIN_ASPECT.width * 1e5 - 1}/${MIN_ASPECT.height * 1e5})`,
 ] as const;
 
 /** Wide enough for a sheet to fill the screen rather than float in a mostly empty portrait page; its complement. */
