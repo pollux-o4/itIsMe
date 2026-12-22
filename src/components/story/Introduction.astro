@@ -14,7 +14,7 @@ const [first] = portfolio.projects;
 <section id="start" class="hero" data-chapter aria-labelledby="intro-title">
   <div class="slide"><div class="shell">
     <div class="hero-meta">
-      <span>Portfolio <i>2025—26</i></span>
+      <span><strong>{portfolio.name}</strong></span>
       <span>{portfolio.role}</span>
     </div>
     <div class="hero-grid">
@@ -29,7 +29,7 @@ const [first] = portfolio.projects;
         <div class="hero-about">
           <p class="about-lead">{portfolio.about.lead}</p>
           <p class="about-thesis"><Emphasis text={portfolio.about.thesis}/></p>
-          <p class="about-motivation">{portfolio.about.motivation}</p>
+          <p class="about-motivation"><Emphasis text={portfolio.about.motivation}/></p>
         </div>
         <dl class="hero-stats">
           {portfolio.highlights.map(item => <div><dt>{item.label}</dt><dd>{item.value}</dd></div>)}

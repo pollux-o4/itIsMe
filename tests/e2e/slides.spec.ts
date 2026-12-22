@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { isSheetView } from './layout/sheet-view';
 import { CANVAS, CHROME, MEDIA, MIN_SCREEN_TEXT, MIN_VIEWPORT } from '../../src/lib/sheet';
 
 // A viewport that shows the canvas at full size.
@@ -22,21 +23,106 @@ test('every sheet fits its 16:9 canvas with nothing past its edges', async ({ pa
   expect(overflows).toEqual([]);
 });
 
-test('one arrow or PageDown press moves exactly one sheet', async ({ page }) => {
+// The 16:9 view is a deck: every key, wheel gesture or swipe turns exactly one page, and the page only rests on a sheet.
+const restOn = (page: Page, index: number) =>
+  expect.poll(() => page.locator('.slide').nth(index).evaluate(slide => Math.round(slide.getBoundingClientRect().top))).toBe(CHROME.top);
+const settled = (page: Page) => expect(page.locator('.shell.is-turning')).toHaveCount(0);
+
+test('keys turn exactly one page each way', async ({ page }) => {
   await page.setViewportSize(FULL);
   await page.goto('./');
-  const top = (index: number) => page.locator('.slide').nth(index).evaluate(slide => Math.round(slide.getBoundingClientRect().top));
   await page.locator('body').click({ position: { x: 5, y: 500 } });
-  await page.keyboard.press('ArrowDown');
-  await expect.poll(() => top(1)).toBe(CHROME.top);
+  for (const [key, index] of [['PageDown', 1], ['ArrowDown', 2], ['Space', 3], ['PageUp', 2], ['ArrowUp', 1]] as const) {
+    await page.keyboard.press(key);
+    await settled(page);
+    await restOn(page, index);
+  }
+});
+
+test('one wheel gesture turns one page, and the page never moves by itself', async ({ page }) => {
+  await page.setViewportSize(FULL);
+  await page.goto('./');
+  const y = () => page.evaluate(() => Math.round(window.scrollY));
+  // A trackpad gesture: many small deltas 16 ms apart (one frame each). Sent from the page because
+  // mouse.wheel() waits between calls far longer than a real gesture does.
+  const gesture = (deltaY: number) => page.evaluate(async deltaY => {
+    for (let i = 0; i < 12; i++) {
+      document.elementFromPoint(800, 500)!.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+      await new Promise(resolve => setTimeout(resolve, 16));
+    }
+  }, deltaY);
+  await gesture(40);
+  await settled(page);
+  await restOn(page, 1);
+  const rest = await y();
+  await page.waitForTimeout(400);
+  expect(await y()).toBe(rest);
+  await page.waitForTimeout(300); // the gesture has ended
+  await gesture(-40);
+  await settled(page);
+  await restOn(page, 0);
+});
+
+// Frame by frame: the turning page swings about a fixed left edge, the page beneath never moves, and the turning
+// page neither swells past the screen nor rises past the masthead's band.
+test('a turning page swings about its left edge over a still page beneath', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize(FULL);
+  await page.goto('./');
+  await page.locator('body').click({ position: { x: 5, y: 500 } });
+  const frames = await page.evaluate(async () => {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }));
+    const out: { left: number; top: number; width: number; under: number }[] = [];
+    while (document.querySelector('.shell.is-turning')) {
+      const turning = document.querySelector('.shell.is-turning')!.getBoundingClientRect();
+      const under = document.querySelectorAll('.slide')[1].getBoundingClientRect().top;
+      out.push({ left: Math.round(turning.left), top: Math.round(turning.top), width: Math.round(turning.width), under: Math.round(under) });
+      await new Promise(requestAnimationFrame);
+    }
+    return out;
+  });
+  expect(frames.length).toBeGreaterThan(10);
+  expect(new Set(frames.map(frame => frame.left)).size).toBe(1);
+  expect(new Set(frames.map(frame => frame.under))).toEqual(new Set([CHROME.top]));
+  expect(Math.max(...frames.map(frame => frame.width))).toBeLessThan(CANVAS.width * 1.05);
+  expect(Math.min(...frames.map(frame => frame.top))).toBeGreaterThan(0 - CHROME.top);
+  // Widths only shrink as the page swings away.
+  frames.slice(1).forEach((frame, i) => expect(frame.width).toBeLessThanOrEqual(frames[i].width + 40));
+});
+
+// 120 fps: a turn animates only what the GPU composites (transform, opacity), so no frame repaints the page.
+test('a page turn animates only composited properties', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize(FULL);
+  await page.goto('./');
+  const props = await page.evaluate(async () => {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }));
+    await new Promise(requestAnimationFrame);
+    const turning = document.querySelector('.shell.is-turning')!;
+    return [...new Set(turning.getAnimations({ subtree: true }).flatMap(animation =>
+      (animation.effect as KeyframeEffect).getKeyframes().flatMap(frame =>
+        Object.keys(frame).filter(key => !['offset', 'computedOffset', 'easing', 'composite'].includes(key)))))];
+  });
+  expect(props.length).toBeGreaterThan(0);
+  for (const prop of props) expect(['transform', 'opacity']).toContain(prop);
+});
+
+test('reduced motion turns pages at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize(FULL);
+  await page.goto('./');
+  await page.locator('body').click({ position: { x: 5, y: 500 } });
   await page.keyboard.press('PageDown');
-  await expect.poll(() => top(2)).toBe(CHROME.top);
+  await expect(page.locator('.shell.is-turning')).toHaveCount(0);
+  await restOn(page, 1);
 });
 
 test('opening detail grows its sheet downward without moving the row, and closing returns the sheet', async ({ page }) => {
   await page.goto('./');
+  // Later chapters render in idle slices (render-budget.ts); measure once the whole story is laid out.
+  await expect(page.locator('.story-main > [data-chapter]:not(.is-rendered)')).toHaveCount(0);
   for (const sheet of [page.locator('#engine .slide').last(), page.locator('#archive .slide').nth(1)]) {
-    await sheet.evaluate(el => el.scrollIntoView());
+    await sheet.evaluate(el => el.scrollIntoView()); // scroll-padding rests it right under the masthead, flat
     const summary = sheet.locator('summary').last();
     const top = () => summary.evaluate(el => Math.round(el.getBoundingClientRect().top));
     const before = await top();
@@ -76,7 +162,7 @@ test('at the smallest sheet viewport every visible text stays at the screen mini
 
 // SPEC 4.1 / ADR-0002: the reader can choose the view; the choice survives a reload on any screen.
 test('the view menu grows from its button, switches sheets and flow, and keeps the choice', async ({ page }) => {
-  const isSheet = () => page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType.startsWith('y'));
+  const isSheet = () => isSheetView(page);
   const trigger = page.locator('.view-trigger');
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('./');
@@ -101,13 +187,16 @@ test('the view menu grows from its button, switches sheets and flow, and keeps t
   await page.locator('.view-panel [data-choices="view"] [data-choice="flow"]').click();
   await expect.poll(isSheet).toBe(false);
 
-  // A portrait screen may choose sheets too: each is fitted to the width and takes only its own height.
+  // On a portrait screen a chosen sheet would shrink text far below the minimum, so the story flows at readable
+  // size; the choice is kept for the next landscape screen.
   await page.evaluate(() => localStorage.setItem('itisme:view', 'sheet'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
+  await expect.poll(isSheet).toBe(false);
+  expect(await page.locator('.hero .about-thesis').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(MIN_SCREEN_TEXT);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect.poll(isSheet).toBe(true);
-  const sheet = await page.evaluate(() => document.querySelector('.slide')!.getBoundingClientRect());
-  expect(sheet.height).toBeLessThan(844 / 2);
+  await page.setViewportSize({ width: 390, height: 844 });
   await trigger.click();
   await expect(page.locator('.view-panel [data-choices="view"] [data-choice="sheet"]')).toHaveAttribute('aria-pressed', 'true');
 });

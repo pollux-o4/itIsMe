@@ -72,6 +72,8 @@ test('each case shows what the project is beside its title', async ({ page }) =>
 });
 
 test('the case picture leaves the brief on the first screen', async ({ page }) => {
+  // Layout, not motion: scrolled between sheets a page would be mid-turn (slides.css), so hold pages still.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('#engine .case-head').evaluate(el => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 20, behavior: 'instant' }));
   const brief = await page.locator('#engine .case-brief').boundingBox();
   const viewport = page.viewportSize()!;

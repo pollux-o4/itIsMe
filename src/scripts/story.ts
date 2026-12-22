@@ -10,6 +10,7 @@ import { initializeViewOffer } from './story/view-offer';
 import { initializeFullscreenMemory } from './story/fullscreen';
 import { initializeViewMenu } from './story/view-menu';
 import { initializeRenderBudget } from './story/render-budget';
+import { initializeSheetPager } from './story/sheet-pager';
 
 let dispose = () => {};
 function initializeStory() {
@@ -20,6 +21,7 @@ function initializeStory() {
   initializeRenderBudget(controller.signal);
   initializeAnchors(controller.signal);
   initializeNavigation(controller.signal);
+  initializeSheetPager(controller.signal);
   initializeReveal(controller.signal);
   initializeSplitDemo(controller.signal);
   initializePreviewSlot(controller.signal);

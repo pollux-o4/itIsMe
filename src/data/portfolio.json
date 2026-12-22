@@ -1,15 +1,15 @@
 {
   "name": "주연석",
   "english": "YEONSEOK JU",
-  "role": "AI · Full-stack Developer",
-  "headline": "높은 점수보다\n신뢰할 수 있는\n결과를 우선합니다.",
+  "role": "AI 풀스택 개발자",
+  "headline": "사용자 불편을\nAI와 서비스로 풀어\n끝까지 출시합니다",
   "about": {
-    "lead": "아이디어를 실제 사용자에게 도움이 되는 서비스로 구현하는 데 집중합니다.",
-    "thesis": "**논의와 결정 사항을 문서로 남겨** 팀과 기준을 공유합니다.",
-    "motivation": "데이터를 활용해 사용자에게 맞는 기능을 직접 구현하고자 AI 개발을 시작했습니다."
+    "lead": "AI 모델을 학습·적용하는 것부터 실제 사용자가 쓰는 웹·앱 서비스로 배포하는 전 과정을 경험했습니다.",
+    "thesis": "이스트캠프에서 **ML/DL** 기초를 다지고, 인공지능사관학교에서 **컴퓨터 비전** 모델을 웹 서비스에 연동했습니다. 현재는 외주 웹사이트와 알람·메모 등 생산성 앱을 기획부터 출시까지 직접 운영하고 있습니다.",
+    "motivation": "개발 전에는 의료기기 SW 임상연구 **CRA 인턴**으로 근무하며 **데이터의 정합성**을 점검하고, 다양한 **이해관계자**와 원활하게 소통해 이슈를 조율했습니다."
   },
   "email": "yeonseok.ju@gmail.com",
-  "sourceDate": "2026.11",
+  "sourceDate": "2026.12",
   "highlights": [
     {
       "metric": "projects",
@@ -1139,6 +1139,11 @@
       "date": "2026.11",
       "items": [
         {
+          "text": "웹사이트 외주",
+          "kind": "project",
+          "career": true
+        },
+        {
           "text": "Listen to Me · npm 0.1.0 배포",
           "kind": "project",
           "ref": "listenee",
@@ -1163,6 +1168,11 @@
     }
   ],
   "experience": [
+    {
+      "period": "2026.11–12",
+      "organization": "웹사이트 개발 외주 · 프리랜서",
+      "role": "출입통제 제품 카탈로그 웹사이트·카페24 쇼핑몰 스킨 개발"
+    },
     {
       "period": "2026.03–04",
       "organization": "이스트소프트 · 프리랜서",

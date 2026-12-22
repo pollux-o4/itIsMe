@@ -1,6 +1,7 @@
 import { reducedMotion } from './media';
 import { cssDuration, cssEasing } from './motion';
 import { SCROLL_KEYS } from './scroll-lock';
+import { isDeck } from './deck';
 
 // Escape also ends a pending anchor scroll.
 const STOP_KEYS = new Set([...SCROLL_KEYS, 'Escape']);
@@ -34,7 +35,8 @@ export function createAnchorScroller(signal: AbortSignal) {
   function go(target: HTMLElement, animate = true) {
     stop();
     destination = target;
-    const duration = animate && !motion.matches ? cssDuration('--scroll-duration') : 0;
+    // A deck lands on the sheet at once: gliding through every sheet in between would read as the page shaking.
+    const duration = animate && !motion.matches && !isDeck() ? cssDuration('--scroll-duration') : 0;
     if (!duration) return pin();
     const ease = cssEasing('--ease-in-out');
     root.classList.add('is-anchor-scrolling');

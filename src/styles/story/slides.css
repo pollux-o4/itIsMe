@@ -52,8 +52,35 @@
 }
 
 @media (--sheet) {
-  /* One wheel step, arrow key or PageDown lands on the next sheet; the browser still owns the scroll. */
-  html { scroll-snap-type: y mandatory; scroll-padding-top: var(--masthead); }
+  /* A deck, not a scroll: one sheet fills the screen under the masthead and each wheel gesture, key or swipe turns
+     exactly one page like paper (sheet-pager.ts). Nothing is tied to the scroll position, so nothing drifts or shakes;
+     the page only ever rests on a sheet. All sheets together are for print/PDF. The scrollbar is hidden because the
+     deck, not the bar, decides where the reader is. A sheet opened past one screen is read by ordinary scrolling and
+     turns once its edge shows. */
+  html { --sheet-paged: 1; scroll-padding-top: var(--masthead); scrollbar-width: none; }
+  html::-webkit-scrollbar { display: none; }
+  /* The page being turned is lifted off the deck over the next one (sheet-pager.ts sets its place). Opaque paper, in its
+     own chapter's colour (--paper is re-set by dark-scoped chapters). */
+  .slide > .shell.is-turning {
+    position: fixed;
+    z-index: 40; /* under the masthead (50) */
+    background-color: var(--paper);
+    transform-origin: 0 50%;
+    backface-visibility: hidden;
+    box-shadow: 0 0 calc(40px / var(--sheet-scale, 1)) rgb(0 0 0 / 0.18);
+    pointer-events: none;
+    will-change: transform; /* its own GPU layer from the first frame: the turn is composited, never repainted */
+  }
+  /* The shade deepening as the page bends away is this layer's opacity (sheet-pager.ts), not a filter: opacity
+     composites on the GPU, while a brightness filter re-rasterised the whole page every frame. */
+  .slide > .shell.is-turning::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to left, rgb(0 0 0 / 0.34), rgb(0 0 0 / 0.14) 55%, rgb(0 0 0 / 0.04));
+    opacity: 0;
+    will-change: opacity;
+  }
   .story-body {
     /* Unitless ratio of two lengths: the canvas scale that fits under the masthead. */
     --sheet-scale: min(tan(atan2(100vw - 16px, 1600px)), tan(atan2(100svh - var(--masthead), 900px)));
@@ -63,19 +90,10 @@
     /* Top, not centred: a canvas narrower than the screen's height leaves its spare strip below, so opening a sheet never moves it. */
     place-items: start center;
     min-height: calc(100svh - var(--masthead));
-    scroll-snap-align: start;
   }
   .slide > .shell { zoom: var(--sheet-scale); }
-  /* A chosen sheet on a portrait screen is fitted to the width: each sheet takes only its own height, like a slide
-     viewer, the reader pinches to enlarge (so snapping only proposes), or goes full screen and turns the phone. */
-  @media (orientation: portrait) {
-    html { scroll-snap-type: y proximity; }
-    .slide { min-height: 0; }
-  }
   /* The first sheet starts below the masthead like every other one. */
   .hero { padding-top: var(--masthead); }
   /* Sheets are sized under the masthead, so it stays put instead of sliding away while reading down. */
   .masthead.is-scroll-hidden { transform: none; }
-  /* An anchor jump animates in instant steps; snapping each step would freeze it (anchor-scroll.ts). */
-  html.is-anchor-scrolling { scroll-snap-type: none; }
 }

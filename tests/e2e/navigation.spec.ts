@@ -24,6 +24,7 @@ test('masthead hides on downward reading and returns upward or for keyboard focu
 
 test('anchor motion is gradual and still reaches its target when resized mid-scroll', async ({ page }) => {
   await page.goto('./');
+  test.skip(await sheets(page), 'Sheets are a deck: a contents jump lands at once (next test).');
   await page.evaluate(() => {
     window.scrollSamples = [];
     document.querySelector<HTMLAnchorElement>('.story-nav a[href="#engine"]')!.addEventListener('click', () => {
@@ -42,6 +43,26 @@ test('anchor motion is gradual and still reaches its target when resized mid-scr
   const target = page.locator('#engine');
   await expect.poll(() => target.evaluate(el => Math.round(el.getBoundingClientRect().top))).toBeGreaterThanOrEqual(0);
   await expect.poll(() => target.evaluate(el => Math.round(el.getBoundingClientRect().top))).toBeLessThanOrEqual(140);
+  await expect(target).toBeFocused();
+});
+
+test('in the deck a contents jump lands on its sheet at once, without gliding through the ones between', async ({ page }) => {
+  await page.goto('./');
+  test.skip(!(await sheets(page)), 'Only sheets are a deck.');
+  const target = page.locator('#engine');
+  await page.getByRole('link', { name: '03 엔진 수명' }).press('Enter');
+  // From the first frame on, the sheet is in place and stays there (chapters above may still settle their height;
+  // the page is re-pinned to the sheet, so scrollY may change but the sheet does not move).
+  const tops = await page.evaluate(async () => {
+    const out: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      await new Promise(requestAnimationFrame);
+      out.push(Math.round(document.querySelector('#engine')!.getBoundingClientRect().top));
+    }
+    return out;
+  });
+  for (const top of tops) expect(top).toBeLessThanOrEqual(140);
+  for (const top of tops) expect(top).toBeGreaterThanOrEqual(0);
   await expect(target).toBeFocused();
 });
 

@@ -53,6 +53,8 @@ test('figure numbers hold on 16:9 sheets too', async ({ page }, testInfo) => {
 
 test('in the viewer, numbers sit on the mat beside the picture', async ({ page }, testInfo) => {
   test.skip(!['chromium-1440', 'chromium-390'].includes(testInfo.project.name), 'One wide and one narrow screen.');
+  // Layout, not motion: a picture scrolled into view between sheets would sit on a page mid-turn (slides.css).
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
   const frames = page.locator('.evidence .exhibit:has(.exhibit-mark)');
   for (let i = 0; i < await frames.count(); i++) {

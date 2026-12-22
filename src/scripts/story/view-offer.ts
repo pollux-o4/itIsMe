@@ -1,6 +1,7 @@
 import { CHOICES } from './choices';
 import { canFullscreen, enterFullscreen } from './fullscreen';
 import { reducedMotion } from './shared/media';
+import { MEDIA } from '../../lib/sheet';
 
 // View bar (SPEC 4.1): on every load the bottom edge offers sheets (with full screen) or scrolling, at once,
 // since a reload ends full screen and a click is the only moment a browser grants it again.
@@ -10,7 +11,8 @@ const SHOWN = 3000;
 
 export function initializeViewOffer(signal: AbortSignal) {
   const offer = document.querySelector<HTMLElement>('[data-view-offer]');
-  if (!offer) return;
+  // A portrait screen always scrolls (sheet.ts), so there is no choice to offer; the settings keep it for later.
+  if (!offer || !matchMedia(MEDIA.landscape).matches) return;
   const trigger = document.querySelector<HTMLElement>('.view-trigger');
   const local = new AbortController();
   signal.addEventListener('abort', () => local.abort());

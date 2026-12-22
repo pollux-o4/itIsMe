@@ -38,6 +38,10 @@ export const FLOW_CONDITIONS = [
   `(max-aspect-ratio: ${MIN_ASPECT.width * 1000 - 1}/${MIN_ASPECT.height * 1000})`,
 ] as const;
 
+/** Wide enough for a sheet to fill the screen rather than float in a mostly empty portrait page; its complement. */
+const LANDSCAPE = SHEET_CONDITIONS[2];
+const NOT_LANDSCAPE = FLOW_CONDITIONS[2];
+
 const all = (conditions: readonly string[]) => `screen and ${conditions.join(' and ')}`;
 const any = (conditions: readonly string[]) => conditions.map(condition => `screen and ${condition}`).join(', ');
 
@@ -49,16 +53,18 @@ const CHOSEN = (view: View) => `[${VIEW.attribute}="${view}"]`;
 
 /**
  * When each named media condition holds, as (gate on <html>, media query) pairs:
- * sheets show when automatic and the screen is large enough, or whenever the reader chooses them (any screen, ADR-0002);
- * flow is everything else. The build clones every `@media (--sheet)` / `(--flow)` block once per pair.
+ * sheets show when automatic and the screen is large enough, or when the reader chooses them on a landscape screen
+ * (ADR-0002). A portrait screen would shrink a chosen sheet's text far below MIN_SCREEN_TEXT, so there the story
+ * flows and the choice waits for a landscape screen. Flow is everything else. The build clones every `@media (--sheet)` / `(--flow)` block once per pair.
  */
 export const VARIANTS: Record<View, { gate: string; media: string }[]> = {
   sheet: [
     { gate: AUTO, media: all(SHEET_CONDITIONS) },
-    { gate: CHOSEN('sheet'), media: 'screen' },
+    { gate: CHOSEN('sheet'), media: `screen and ${LANDSCAPE}` },
   ],
   flow: [
     { gate: AUTO, media: any(FLOW_CONDITIONS) },
+    { gate: CHOSEN('sheet'), media: `screen and ${NOT_LANDSCAPE}` },
     { gate: CHOSEN('flow'), media: 'screen' },
   ],
 };
@@ -67,4 +73,6 @@ export const VARIANTS: Record<View, { gate: string; media: string }[]> = {
 export const MEDIA = {
   sheet: all(SHEET_CONDITIONS),
   flow: any(FLOW_CONDITIONS),
+  /** Where a chosen sheet can show at all. */
+  landscape: `screen and ${LANDSCAPE}`,
 } as const;
