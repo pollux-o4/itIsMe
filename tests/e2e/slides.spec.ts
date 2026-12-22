@@ -28,7 +28,7 @@ const restOn = (page: Page, index: number) =>
   expect.poll(() => page.locator('.slide').nth(index).evaluate(slide => Math.round(slide.getBoundingClientRect().top))).toBe(CHROME.top);
 const settled = (page: Page) => expect(page.locator('.shell.is-turning')).toHaveCount(0);
 
-test('keys turn exactly one page each way', async ({ page }) => {
+test('DECK-001 keys turn exactly one page each way', async ({ page }) => {
   await page.setViewportSize(FULL);
   await page.goto('./');
   await page.locator('body').click({ position: { x: 5, y: 500 } });
@@ -39,7 +39,7 @@ test('keys turn exactly one page each way', async ({ page }) => {
   }
 });
 
-test('one wheel gesture turns one page, and the page never moves by itself', async ({ page }) => {
+test('DECK-001 one wheel gesture turns one page, and the page never moves by itself', async ({ page }) => {
   await page.setViewportSize(FULL);
   await page.goto('./');
   const y = () => page.evaluate(() => Math.round(window.scrollY));
@@ -65,7 +65,7 @@ test('one wheel gesture turns one page, and the page never moves by itself', asy
 
 // Frame by frame: the page's corner folds over and the leaf lifts away about a spine that never moves, the page
 // beneath never moves, and the leaf fades out as it stands edge-on instead of vanishing at full strength.
-test('a turning page folds from its corner about a still spine over a still page beneath', async ({ page }) => {
+test('DECK-002 a turning page folds from its corner about a still spine over a still page beneath', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize(FULL);
   await page.goto('./');
@@ -90,7 +90,7 @@ test('a turning page folds from its corner about a still spine over a still page
 });
 
 // 120 fps: a turn animates only what the GPU composites (transform, opacity), so no frame repaints the page.
-test('a page turn animates only composited properties', async ({ page }) => {
+test('DECK-003 a page turn animates only composited properties', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize(FULL);
   await page.goto('./');
@@ -106,7 +106,7 @@ test('a page turn animates only composited properties', async ({ page }) => {
   for (const prop of props) expect(['transform', 'opacity']).toContain(prop);
 });
 
-test('reduced motion turns pages at once', async ({ page }) => {
+test('DECK-005 reduced motion turns pages at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize(FULL);
   await page.goto('./');

@@ -46,27 +46,28 @@ test('anchor motion is gradual and still reaches its target when resized mid-scr
   await expect(target).toBeFocused();
 });
 
-test('in the deck a contents jump lands on its sheet at once, without gliding through the ones between', async ({ page }) => {
+test('DECK-006 in the deck a contents jump lands on its sheet at once, without gliding through the ones between', async ({ page }) => {
   await page.goto('./');
   test.skip(!(await sheets(page)), 'Only sheets are a deck.');
   const target = page.locator('#engine');
-  await page.getByRole('link', { name: '03 엔진 수명' }).press('Enter');
-  // From the first frame on, the sheet is in place and stays there (chapters above may still settle their height;
-  // the page is re-pinned to the sheet, so scrollY may change but the sheet does not move).
-  const tops = await page.evaluate(async () => {
-    const out: number[] = [];
-    for (let i = 0; i < 30; i++) {
-      await new Promise(requestAnimationFrame);
-      out.push(Math.round(document.querySelector('#engine')!.getBoundingClientRect().top));
-    }
-    return out;
+  // Every scroll event's sheet position: a glide passes through many, a jump only one.
+  await page.evaluate(() => {
+    const samples: number[] = [];
+    Object.assign(window, { samples });
+    window.addEventListener('scroll', () => samples.push(Math.round(document.querySelector('#engine')!.getBoundingClientRect().top)), { passive: true });
   });
-  for (const top of tops) expect(top).toBeLessThanOrEqual(140);
-  for (const top of tops) expect(top).toBeGreaterThanOrEqual(0);
+  await page.getByRole('link', { name: '03 엔진 수명' }).press('Enter');
+  // Wait for the sheet to rest at the masthead; chapters above may still settle height while re-pinned.
+  await expect.poll(() => target.evaluate(el => Math.round(el.getBoundingClientRect().top))).toBeGreaterThanOrEqual(0);
+  await expect.poll(() => target.evaluate(el => Math.round(el.getBoundingClientRect().top))).toBeLessThanOrEqual(140);
+  const samples = await page.evaluate(() => (window as unknown as { samples: number[] }).samples);
+  expect(new Set(samples).size).toBeLessThanOrEqual(1);
   await expect(target).toBeFocused();
 });
 
 test('each contents click lands on its chapter the first time, and a reload starts at the top', async ({ page }) => {
+  // Where a click lands, not how it travels (the gradual test above covers motion): instant motion keeps this off the clock.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
   const landing = (id: string) => page.locator(id).evaluate(el =>
     Math.abs(Math.round(el.getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop))));
