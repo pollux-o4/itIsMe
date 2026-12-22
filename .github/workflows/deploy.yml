@@ -46,16 +46,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: chromium-sheets
-            args: "--project=chromium-1440"
+          - name: chromium-1440-1
+            args: "--project=chromium-1440 --shard=1/2"
+          - name: chromium-1440-2
+            args: "--project=chromium-1440 --shard=2/2"
           - name: chromium-widths
             args: "--project=chromium-320 --project=chromium-390 --project=chromium-1024"
           - name: firefox
             args: "--project=firefox-desktop"
           - name: webkit-1
-            args: "--project=webkit-mobile --shard=1/2"
+            args: "--project=webkit-mobile --shard=1/3"
           - name: webkit-2
-            args: "--project=webkit-mobile --shard=2/2"
+            args: "--project=webkit-mobile --shard=2/3"
+          - name: webkit-3
+            args: "--project=webkit-mobile --shard=3/3"
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
