@@ -1,11 +1,10 @@
 // The geometry of a page turned by its bottom outer corner about a spine on its left edge, as CSS transforms.
-// No DOM here: sheet-pager.ts samples these into compositor keyframes. Each layer gets one simple transform (a turn about
-// the spine, a flat fold matrix, a turn about the fold), so the compositor's blend between samples stays exact even
-// as the leaf stands edge-on.
+// No DOM here: page-leaf.ts samples these into compositor keyframes. Each layer gets one simple transform (a flat fold
+// matrix, a turn about the fold), so the compositor's blend between samples stays exact.
 //
 // The corner swings over in a shallow arc; the fold is the line the paper bends along, halfway between where the corner
 // was and where it is. The part on the spine side stays a page (clipped along the fold); the part past the fold is
-// reflected over it and shows the back. The whole leaf lifts about the spine and ends edge-on, so nothing pops away.
+// reflected over it and shows the back. One page is one motion: only the fold moves it, so it never reads as two sheets.
 
 type M2 = number[]; // CSS matrix(): x' = a x + c y + e, y' = b x + d y + f
 const mul = (m: M2, n: M2): M2 => [
@@ -27,8 +26,7 @@ export const css2 = (m: M2) => `matrix(${m.map(v => round(v, 1e7)).join(',')})`;
 const box = (m: M2, x: number, y: number, w: number, h: number) => mul(m, [w / 100, 0, 0, h / 100, x, y]);
 
 export interface FoldFrame {
-  lift: string; // the whole leaf turning up about the spine
-  opacity: number; // the leaf fades as it stands edge-on, where perspective would show it as a sliver past the spine
+  opacity: number; // the turned page fades as it settles past the spine, where no page lies beneath it
   front: string; unclip: string; // the spine side of the fold, still the page
   back: string; verso: string; // the folded part, standing up about the fold and showing the page's back
   crease: string; creaseOpacity: number; // shade and highlight along the bend, on the back
@@ -69,8 +67,7 @@ export function foldAt(t: number, W: number, H: number): FoldFrame {
   const back: M2 = [c2, s2, -s2, c2, mx - c2 * qx - s2 * qy, my - s2 * qx + c2 * qy];
   const depth = len / 2;
 
-  // The leaf lifts about the spine as it goes and stands edge-on at the end; the folded part stands up off the page.
-  const spine = 90 * Math.pow(t, 1.8);
+  // The folded part stands up off the page, most in the middle of the turn.
   const air = 0.6 * Math.pow(lift, 0.85);
   const fold = css2(clip);
   const sh = Math.sin(air);
@@ -78,7 +75,6 @@ export function foldAt(t: number, W: number, H: number): FoldFrame {
   const uw = Math.max(1, Math.min(depth * 0.9, W * 0.4) * (0.3 + 0.7 * lift));
   return {
     opacity: round(Math.min(1, (1 - t) / 0.12), 1e3),
-    lift: `rotateY(${round(-spine, 1e3)}deg)`,
     front: fold, unclip: css2(inv(clip)),
     back: `${fold} translateX(${L}px) rotateY(${round((air * 180) / Math.PI, 1e3)}deg) translateX(${-L}px)`, verso: css2(back),
     crease: css2(mul(inv(back), box(frame, -cw, -D, cw, 2 * D))), creaseOpacity: round(0.35 + 0.65 * lift, 1e3),

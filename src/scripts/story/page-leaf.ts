@@ -7,12 +7,11 @@ import { foldAt, foldEye, foldReach, type FoldFrame } from './shared/page-fold';
 
 export const TURN_MS = 620;
 const FRAMES = 64; // samples per turn: the compositor's blend between them drifts the spine by under 1px
-const smooth = (u: number) => u * u * (3 - 2 * u); // the leaf starts slowly as it lifts and settles as it lands
+const smooth = (u: number) => u * u * (3 - 2 * u); // the corner starts slowly as it peels and settles as it lands
 
-type Part = 'leaf' | 'lift' | 'front' | 'frontUnclip' | 'back' | 'backUnclip' | 'verso' | 'crease' | 'cast' | 'under';
+type Part = 'leaf' | 'front' | 'frontUnclip' | 'back' | 'backUnclip' | 'verso' | 'crease' | 'cast' | 'under';
 const PICK: Record<Part, (f: FoldFrame) => Keyframe> = {
   leaf: f => ({ opacity: f.opacity }),
-  lift: f => ({ transform: f.lift }),
   front: f => ({ transform: f.front }), frontUnclip: f => ({ transform: f.unclip }),
   back: f => ({ transform: f.back }), backUnclip: f => ({ transform: f.unclip }),
   verso: f => ({ transform: f.verso }),
@@ -45,8 +44,7 @@ export function turnLeaf(shell: HTMLElement, box: DOMRect, direction: 1 | -1) {
   const verso = div('leaf-verso', crease);
   const frontUnclip = div('leaf-unclip'), backUnclip = div('leaf-unclip', verso);
   const front = div('leaf-clip', frontUnclip), back = div('leaf-clip', backUnclip);
-  const lift = div('leaf-lift', front, back);
-  const leaf = div('leaf', div('leaf-shade', under), lift);
+  const leaf = div('leaf', div('leaf-shade', under), front, back);
   const eye = foldEye(width, height);
   leaf.setAttribute('aria-hidden', 'true');
   leaf.style.cssText = `top:${top}px;left:${left}px;width:${width}px;height:${height}px;--leaf-w:${width}px;--leaf-h:${height}px;`
@@ -54,7 +52,7 @@ export function turnLeaf(shell: HTMLElement, box: DOMRect, direction: 1 | -1) {
   frontUnclip.append(shell, cast);
   slide.append(leaf);
 
-  const parts: Record<Part, HTMLElement> = { leaf, lift, front, frontUnclip, back, backUnclip, verso, crease, cast, under };
+  const parts: Record<Part, HTMLElement> = { leaf, front, frontUnclip, back, backUnclip, verso, crease, cast, under };
   const keys = foldKeyframes(width, height);
   const timing: KeyframeAnimationOptions = { duration: TURN_MS, easing: 'linear', direction: direction > 0 ? 'normal' : 'reverse' };
   const animations = (Object.keys(PICK) as Part[]).map(part => parts[part].animate(keys[part], timing));
