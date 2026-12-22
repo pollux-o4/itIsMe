@@ -43,7 +43,6 @@ export function createTurner(signal: AbortSignal) {
       if (direction > 0) half = window.setTimeout(presentSheet, TURN_MS / 2);
     };
     requestAnimationFrame(() => requestAnimationFrame(start)); // the leaf is on screen, unmoved, before it moves
-    animation.addEventListener('finish', leaf.finish);
     const done = () => {
       if (running?.animation !== animation) return;
       running = null;

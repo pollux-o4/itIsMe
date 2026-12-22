@@ -74,9 +74,9 @@
   html::-webkit-scrollbar { display: none; }
   /* Every sheet on stage is a leaf (deck/page-leaf.ts, page-fold.ts): the page in a box clipped along the fold, its back in
      another, and three shadows, built around the page once and never moved. At rest the boxes add nothing; while the
-     page turns every part moves only by transform and opacity, sampled into compositor keyframes, so a turn never
-     repaints. Nothing of the page shows past the spine (its left edge), so a turned page sweeps out of sight there
-     instead of hanging over the desk as a pale strip. */
+     page turns the flat page is only clipped and every other part moves by transform and opacity, all on one clock, so
+     the clip and the back always meet at the fold. Nothing of the page shows past the spine (its left edge), so a turned
+     page sweeps out of sight there instead of hanging over the desk as a pale strip. */
   html[data-stage] .leaf {
     display: block; position: relative;
     width: calc(1600px * var(--sheet-scale)); height: calc(900px * var(--sheet-scale));

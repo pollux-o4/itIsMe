@@ -119,6 +119,34 @@ test('DECK-002 lifting a page into a leaf keeps it in place, pixel-aligned and f
   for (const transform of result.flat) expect(transform).not.toContain('matrix3d');
 });
 
+// The clip of the flat page and the back meet at the fold only while they share one moment. An animation left running is
+// free to go to the compositor, a frame ahead of the clip, and the old page then shows as a strip beyond the fold.
+test('DECK-002 every part of a turning leaf moves on one clock', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize(FULL);
+  await page.goto('./');
+  for (const key of ['PageDown', 'PageUp']) {
+    const frames = await page.evaluate(async key => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      const turning = document.querySelector('.leaf.is-turning')!;
+      const seen: { running: number; times: number[] }[] = [];
+      while (turning.classList.contains('is-turning')) {
+        const parts = [turning, ...turning.querySelectorAll('.leaf-clip, .leaf-unclip, .leaf-verso, .leaf-crease, .leaf-cast, .leaf-under')]
+          .flatMap(part => part.getAnimations()).filter(animation => !(animation instanceof CSSAnimation || animation instanceof CSSTransition));
+        seen.push({ running: parts.filter(part => part.playState === 'running').length, times: [...new Set(parts.map(part => Number(part.currentTime)))] });
+        await new Promise(requestAnimationFrame);
+      }
+      return seen;
+    }, key);
+    expect(new Set(frames.flatMap(frame => frame.times)).size).toBeGreaterThan(2); // it did move
+    for (const frame of frames) {
+      expect(frame.running).toBe(0);
+      expect(frame.times.length).toBeLessThanOrEqual(1);
+    }
+    await settled(page);
+  }
+});
+
 // 120 fps: a turn animates only transform and opacity, plus the clip of the flat page, which is never transformed so its
 // text stays on its pixels (a transformed page is resampled on a 125% screen and blurs as a turn starts).
 test('DECK-003 a page turn animates only composited properties and the flat page\'s clip', async ({ page }) => {
