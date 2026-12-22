@@ -87,12 +87,11 @@
 }
 
 /*
-  Night chapters and the dark theme swap the same tokens, so every component follows without overrides.
+  The dark theme swaps the same tokens, so every component follows without overrides. Every chapter shares one paper:
+  the story reads as one document, and the chrome never changes tone between pages.
   The theme sits on <html data-theme> (preferences.ts), which steps aside while printing: paper stays light.
 */
-:root[data-theme="dark"] .story-body,
-.story-body .is-night,
-.story-body .masthead.on-night {
+:root[data-theme="dark"] .story-body {
   --paper: #131210;
   --paper-deep: #1c1b18;
   --ink: #eeebe4;
@@ -103,5 +102,3 @@
   --signal-ink: #ff7a52;
   color-scheme: dark;
 }
-/* In the dark theme, night chapters go a step deeper so they still mark their place in the story. */
-:root[data-theme="dark"] .story-body :is(.is-night, .masthead.on-night) { --paper: #0b0a09; --paper-deep: #151412; }

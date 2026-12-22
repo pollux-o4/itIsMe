@@ -45,10 +45,9 @@ Feature: Turning 16:9 sheets like paper
     Then the deck lands on that sheet without passing through the sheets between
 
   # DECK-007
-  Scenario: The chrome follows the sheet the reader sees
-    When a page turns from a light chapter into a night chapter
-    Then the masthead keeps its light tone while the light page still covers the screen
-    And it changes tone once the night page is shown
+  Scenario: The chrome keeps one tone through the whole deck
+    When pages turn from the first sheet to the last
+    Then the masthead never changes colour
 
   # DECK-008
   Scenario: A 16:9 sheet never scrolls, even with its details open

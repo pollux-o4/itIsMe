@@ -23,18 +23,10 @@ export const shownSheet = () => (shown?.isConnected ? shown : sheets()[0] ?? nul
 /** The sheet the chrome speaks for: the one on stage once the reader sees it (mid-turn it may still be the old page). */
 export const presentedSheet = () => (presented?.isConnected ? presented : shownSheet());
 
-/** On <html> for the frames the chrome takes on the shown sheet's tone: the swap is instant, never a fade through a
- *  grey, half-transparent masthead (slides.css). */
-const RETONING = 'is-retoning';
-
 /** Tells the chrome which sheet the reader now sees. A turn calls it once the new page is in view. */
 export function presentSheet() {
-  const root = document.documentElement;
   presented = shown;
-  root.classList.add(RETONING);
   window.dispatchEvent(new Event(PRESENT));
-  // navigation.ts applies the tone on the next frame; transitions stay off until that frame has been painted.
-  requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove(RETONING))));
 }
 
 /** Puts a sheet on stage (beneath a turning leaf, if any); with present, also tells the chrome at once. */

@@ -14,7 +14,7 @@ const { project: p } = Astro.props;
 // Interactive visuals that can stand in for a figure; each still answers one claim.
 const visuals = { split: ValidationFlow, nullfill: NullFillTable };
 ---
-<section id={p.id} class={`case case-${p.kind}${p.kind === 'service' ? ' is-night' : ''}`} data-chapter aria-labelledby={`${p.id}-title`}>
+<section id={p.id} class={`case case-${p.kind}`} data-chapter aria-labelledby={`${p.id}-title`}>
   {/* Sheets (ADR-0002): opening and brief, one per evidence, then roles and the folded detail. */}
   <div class="slide"><div class="shell">
     <header class="case-head">

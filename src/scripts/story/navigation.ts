@@ -42,7 +42,6 @@ export function initializeNavigation(signal: AbortSignal) {
     frame = 0;
     const state = where();
     if (progress) progress.style.transform = `scaleX(${state.progress})`;
-    masthead?.classList.toggle('on-night', Boolean(state.beneath?.classList.contains('is-night')));
     masthead?.classList.toggle('is-scrolled', state.scrolled);
     const id = state.active?.id ?? '';
     if (!current.select(id)) return;

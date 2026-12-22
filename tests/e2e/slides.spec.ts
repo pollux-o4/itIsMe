@@ -137,24 +137,21 @@ test('DECK-003 a page turn animates only composited properties and the flat page
   for (const prop of props) expect(['transform', 'opacity', 'clipPath']).toContain(prop);
 });
 
-// The masthead tone follows the page shown: while the light page still covers the screen it stays light.
-test('DECK-007 crossing into a night chapter keeps the chrome light until the night page shows', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
+// One tone through the deck: the masthead never changes colour as pages turn, so it can never flash.
+test('DECK-007 the chrome keeps one tone through the whole deck', async ({ page }) => {
   await page.setViewportSize(FULL);
   await page.goto('./');
-  const tones = await page.evaluate(async () => {
-    const slides = [...document.querySelectorAll<HTMLElement>('.slide')];
-    const night = slides.findIndex(slide => slide.closest('.is-night'));
+  const colours = await page.evaluate(async () => {
     const masthead = document.querySelector<HTMLElement>('.masthead')!;
-    window.dispatchEvent(new CustomEvent('deck:show', { detail: slides[night - 1] }));
-    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }));
-    const early: boolean[] = [];
-    for (let i = 0; i < 3; i++) { await new Promise(requestAnimationFrame); early.push(masthead.classList.contains('on-night')); }
-    return early;
+    const seen = new Set<string>();
+    for (const slide of document.querySelectorAll<HTMLElement>('.slide')) {
+      window.dispatchEvent(new CustomEvent('deck:show', { detail: slide }));
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      seen.add(`${getComputedStyle(masthead).backgroundColor} ${getComputedStyle(masthead).color}`);
+    }
+    return [...seen];
   });
-  expect(tones).toEqual([false, false, false]);
-  await expect(page.locator(".masthead")).toHaveClass(/on-night/);
+  expect(colours).toHaveLength(1);
 });
 
 // A 16:9 sheet never scrolls: opened details cover the sheet within its canvas, and the next wheel turns the page.

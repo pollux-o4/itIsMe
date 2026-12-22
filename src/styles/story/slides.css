@@ -48,10 +48,13 @@
     min-height: 900px;
     padding-block: var(--sheet-pad);
   }
-  /* A sheet that can open grows downward from a fixed top: centring would lift the row under the pointer. */
-  :is(.slide, .leaf-unclip) > .shell:has(details) { justify-content: flex-start; }
   .evidence-list, .archive-list, .case-share, .case-disclosure { margin-top: 0; }
   .evidence-list > li + li { margin-top: 0; }
+  /* On a sheet the sheet is the surface: no card inside the card, the claim and its proof lie on the paper itself. */
+  .evidence { padding: 0; border-radius: 0; background: none; align-items: center; }
+  /* An archive row opens in place, so its sheet grows down from a fixed top; centring would lift the row under the
+     pointer. A case's details cover the sheet instead, so case sheets stay centred. */
+  :is(.slide, .leaf-unclip) > .shell:has(.work-row) { justify-content: flex-start; }
   .case-disclosure { margin-top: 32px; }
 }
 
@@ -102,7 +105,8 @@
      surface in every chapter, so a page turning over the strip beside a sheet reads as paper in the air. The stage
      waits for the pager (html[data-stage]): without script the sheets simply follow one another. */
   .story-body { background: var(--desk); }
-  .slide { display: grid; place-items: start center; } /* top, not centred: spare height stays below the canvas */
+  /* The sheet lies in the middle of the desk with the same margin on every side, like a slide in Keynote. */
+  .slide { display: grid; place-items: center; }
   html[data-stage] { overflow: hidden; }
   /* Chapters hold no layout of their own on stage; containment would trap the fixed sheets inside them. */
   html[data-stage] .story-main > [data-chapter] { content-visibility: visible; contain: none; padding-block: 0; }
@@ -117,7 +121,11 @@
   :is(.slide, .leaf-unclip) > .shell { background: var(--paper); box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 calc(18px / var(--sheet-scale, 1)) calc(48px / var(--sheet-scale, 1)) rgb(0 0 0 / 0.35); }
   .story-body {
     /* Unitless ratio of two lengths: the canvas scale that fits under the masthead. */
-    --sheet-scale: min(tan(atan2(100vw - 16px, 1600px)), tan(atan2(100svh - var(--masthead), 900px)));
+    /* The desk shows an even margin round the sheet, but the margin gives way before text would drop under the screen
+       minimum: never smaller than the scale without it, nor than sheet.ts's MIN_SCALE. */
+    --sheet-fit: min(tan(atan2(100vw - 16px, 1600px)), tan(atan2(100svh - var(--masthead), 900px)));
+    --sheet-scale: min(var(--sheet-fit), max(sheet(min-scale), min(tan(atan2(100vw - 2 * var(--desk-gap), 1600px)), tan(atan2(100svh - var(--masthead) - 2 * var(--desk-gap), 900px)))));
+    --desk-gap: clamp(12px, 2.2vmin, 28px);
   }
   /* A case's details open as the sheet's other face, within the same 16:9 canvas: they cover the case instead of
      lengthening it, so opening them scrolls nothing. The summary stays on top as the way back. */
@@ -138,7 +146,4 @@
   :is(.slide, .leaf-unclip) > .shell { zoom: var(--sheet-scale); }
   /* Sheets are sized under the masthead, so it stays put instead of sliding away while reading down. */
   .masthead.is-scroll-hidden { transform: none; }
-  /* The masthead takes on the presented sheet's tone at once (deck.ts): a 240ms fade would pass through a grey,
-     half-transparent bar in the middle of a turn. Hover easing is untouched. */
-  html.is-retoning .masthead, html.is-retoning .masthead * { transition: none !important; }
 }
