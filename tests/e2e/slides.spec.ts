@@ -63,7 +63,7 @@ test('DECK-001 one wheel gesture turns one page, and the page never moves by its
   await restOn(page, 0);
 });
 
-// Frame by frame: the page's corner folds over and the leaf lifts away about a spine that never moves, the page
+// Frame by frame: the page's corner folds over (one motion, no second sheet) with its spine edge fixed, the page
 // beneath never moves, and the leaf fades out as it stands edge-on instead of vanishing at full strength.
 test('DECK-002 a turning page folds from its corner about a still spine over a still page beneath', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -104,6 +104,42 @@ test('DECK-003 a page turn animates only composited properties', async ({ page }
   });
   expect(props.length).toBeGreaterThan(0);
   for (const prop of props) expect(['transform', 'opacity']).toContain(prop);
+});
+
+// The masthead tone follows the page shown: while the light page still covers the screen it stays light.
+test('DECK-007 crossing into a night chapter keeps the chrome light until the night page shows', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize(FULL);
+  await page.goto('./');
+  const tones = await page.evaluate(async () => {
+    const slides = [...document.querySelectorAll<HTMLElement>('.slide')];
+    const night = slides.findIndex(slide => slide.closest('.is-night'));
+    const masthead = document.querySelector<HTMLElement>('.masthead')!;
+    window.scrollTo({ top: scrollY + slides[night - 1].getBoundingClientRect().top - masthead.offsetHeight, behavior: 'instant' });
+    await new Promise(requestAnimationFrame);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }));
+    const early: boolean[] = [];
+    for (let i = 0; i < 3; i++) { await new Promise(requestAnimationFrame); early.push(masthead.classList.contains('on-night')); }
+    return early;
+  });
+  expect(tones).toEqual([false, false, false]);
+  await expect(page.locator(".masthead")).toHaveClass(/on-night/);
+});
+
+// A sheet opened past the screen scrolls inside itself; the document never changes length, so nothing re-anchors.
+test('DECK-008 an opened sheet scrolls inside itself and keys read through it before turning', async ({ page }) => {
+  await page.setViewportSize(FULL);
+  await page.goto('./');
+  const result = await page.evaluate(() => {
+    const length = document.documentElement.scrollHeight;
+    const sheet = [...document.querySelectorAll<HTMLElement>('.slide')].find(slide => slide.querySelector('details'))!;
+    window.scrollTo({ top: scrollY + sheet.getBoundingClientRect().top - document.querySelector<HTMLElement>('.masthead')!.offsetHeight, behavior: 'instant' });
+    sheet.querySelectorAll('details').forEach(details => { details.open = true; });
+    const y = scrollY;
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }));
+    return { same: document.documentElement.scrollHeight === length, tall: sheet.scrollHeight > sheet.clientHeight, stayed: scrollY === y, turning: Boolean(document.querySelector('.leaf')) };
+  });
+  expect(result).toEqual({ same: true, tall: true, stayed: true, turning: false });
 });
 
 test('DECK-005 reduced motion turns pages at once', async ({ page }) => {

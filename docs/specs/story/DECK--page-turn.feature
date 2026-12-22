@@ -16,9 +16,9 @@ Feature: Turning 16:9 sheets like paper
   Scenario: A page folds from its corner over a still page
     When a page turns forward
     Then its bottom-right corner curls over along a moving fold, showing the page's back and shadows
-    And the leaf lifts about its left edge, which never moves
+    And only the fold moves it, so one page reads as one sheet
     And the sheet beneath never moves
-    And the leaf fades out as it stands edge-on instead of vanishing at full strength
+    And the turned page fades as it settles past the spine instead of vanishing at full strength
 
   # DECK-003
   Scenario: A turn stays inside the 120 fps budget
@@ -41,3 +41,15 @@ Feature: Turning 16:9 sheets like paper
   Scenario: A contents jump lands at once
     When the reader picks a chapter from the contents
     Then the deck lands on that sheet without passing through the sheets between
+
+  # DECK-007
+  Scenario: The chrome follows the sheet the reader sees
+    When a page turns from a light chapter into a night chapter
+    Then the masthead keeps its light tone while the light page still covers the screen
+    And it changes tone once the night page is shown
+
+  # DECK-008
+  Scenario: A long sheet scrolls inside itself and the deck never moves
+    Given a sheet whose opened details are taller than the screen
+    Then the document keeps its length
+    And PageDown first reads on inside the sheet, then turns the page
