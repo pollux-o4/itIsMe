@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import { THEME } from '../../src/lib/preferences';
 
 // SPEC 4.1: the settings menu offers system, light and dark; the choice is applied before paint on the next visit.
-test.beforeEach(({}, testInfo) => test.skip(!['chromium-1440', 'chromium-390'].includes(testInfo.project.name), 'One wide and one narrow screen.'));
 
 // The paper: on stage, the sheet shown (the page behind it is the desk); in flow, the page itself.
 const paper = (page: import('@playwright/test').Page) =>

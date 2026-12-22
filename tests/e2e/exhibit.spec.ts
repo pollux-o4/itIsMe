@@ -1,5 +1,6 @@
-import { bring } from './layout/deck';
+import { bring, renderAll } from './layout/deck';
 import { expect, test } from '@playwright/test';
+import { animationsDone } from './layout/settle';
 import { CANVAS, CHROME } from '../../src/lib/sheet';
 
 // SPEC 2.11: a mark's number sits beside the picture, covering none of it, and a key's number sits on its line.
@@ -40,7 +41,7 @@ const measure = () => {
 
 test('figure numbers stay off the picture and on their key lines', async ({ page }) => {
   await page.goto('./');
-  await page.evaluate(() => document.querySelectorAll('[data-chapter]').forEach(el => el.classList.add('is-rendered')));
+  await renderAll(page);
   expect(await page.evaluate(measure)).toEqual([]);
 });
 
@@ -48,7 +49,7 @@ test('figure numbers hold on 16:9 sheets too', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-1440', 'One desktop project measures the sheet canvas.');
   await page.setViewportSize({ width: CANVAS.width + CHROME.side, height: CANVAS.height + CHROME.top });
   await page.goto('./');
-  await page.evaluate(() => document.querySelectorAll('[data-chapter]').forEach(el => el.classList.add('is-rendered')));
+  await renderAll(page);
   expect(await page.evaluate(measure)).toEqual([]);
 });
 
@@ -62,7 +63,7 @@ test('in the viewer, numbers sit on the mat beside the picture', async ({ page }
     await bring(frames.nth(i));
     await frames.nth(i).locator('.exhibit-zoom').click();
     await expect(page.locator('.viewer[open]')).toBeVisible();
-    await page.waitForTimeout(600);
+    await animationsDone(page);
     const problems = await page.evaluate(() => {
       const area = (a: DOMRect, b: DOMRect) =>
         Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));

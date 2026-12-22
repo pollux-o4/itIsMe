@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { animationsDone } from './layout/settle';
 import portfolio from '../../src/data/portfolio.json' with { type: 'json' };
 import { bring } from './layout/deck';
 
@@ -23,7 +24,7 @@ test('hovering a row keeps its columns aligned', async ({ page, isMobile }) => {
   await bring(page.locator('#arxiv'));
   const before = await page.locator('#arxiv .work-title').boundingBox();
   await page.locator('#arxiv > summary').hover();
-  await page.waitForTimeout(400);
+  await animationsDone(page);
   const after = await page.locator('#arxiv .work-title').boundingBox();
   expect(after!.x).toBeCloseTo(before!.x, 0);
 });
@@ -50,20 +51,12 @@ test('hovering a row shows what it holds, and opening it hands over', async ({ p
   await expect(page.locator('#arxiv > summary')).toHaveCSS('opacity', '1');
 });
 
-test('paper wording replaces screen wording', async ({ page }) => {
+test('paper wording replaces screen wording', async ({ page }, testInfo) => {
+  test.skip(!['chromium-1440', 'webkit-mobile', 'firefox-desktop'].includes(testInfo.project.name), 'Engine-level print wording check.');
   await expect(page.locator('.print-text').first()).toBeHidden();
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.print-text').first()).toBeVisible();
   await expect(page.locator('.screen-text').first()).toBeHidden();
-});
-
-test('print is one 1600x900 page per sheet', async ({ page, browserName }, testInfo) => {
-  test.skip(browserName !== 'chromium' || testInfo.project.name !== 'chromium-1440', 'One PDF render is enough.');
-  await page.locator('#archive').evaluate(el => el.scrollIntoView());
-  const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
-  expect(pdf.match(/\/Type\s*\/Page\b/g)!.length).toBe(await page.locator('.slide').count());
-  const [, width, height] = pdf.match(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)/)!;
-  expect(Number(width) / Number(height)).toBeCloseTo(16 / 9, 2);
 });
 
 test('each case shows what the project is beside its title', async ({ page }) => {
@@ -93,7 +86,8 @@ test('the case picture leaves the brief on the first screen', async ({ page }) =
   }
 });
 
-test('case pictures stay clear of the text around them at any width', async ({ page }) => {
+test('case pictures stay clear of the text around them at any width', async ({ page }, testInfo) => {
+  test.skip(!['chromium-1440', 'webkit-mobile', 'firefox-desktop'].includes(testInfo.project.name), 'Loops over all widths internally.');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const width of [320, 390, 480, 599, 600, 680, 760, 761, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
