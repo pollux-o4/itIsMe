@@ -39,7 +39,7 @@ jobs:
     # Browsers and fonts come in the image: installing them took 16 s or 3 minutes, as fast as the Ubuntu mirror was that day.
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
-      options: --ipc=host
+      options: --init --ipc=host  # without an init process a closed WebKit was waited for, 30 s at the end
     env:
       HOME: /root  # Firefox refuses a home owned by another user
     strategy:
