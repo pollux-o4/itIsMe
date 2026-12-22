@@ -168,7 +168,7 @@ test('DECK-008 an opened sheet stays one screen and the wheel turns the page', a
   await sheet.locator('.case-disclosure > summary').click();
   // The opened details fit the canvas: nothing in them overflows and the page keeps its 16:9 size.
   expect(await sheet.locator('.case-disclosure').evaluate(details => details.scrollHeight <= details.clientHeight)).toBe(true);
-  expect(await sheet.locator('.shell').evaluate(shell => Math.round(shell.offsetHeight))).toBe(CANVAS.height);
+  expect(await sheet.locator('.shell').evaluate(shell => Math.round(shell.getBoundingClientRect().height / Number(getComputedStyle(shell).zoom || 1)))).toBe(CANVAS.height);
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(FULL.height);
   await page.mouse.move(800, 500);
   await page.mouse.wheel(0, 120);
