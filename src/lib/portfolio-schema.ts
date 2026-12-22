@@ -33,12 +33,12 @@ export const portfolioSchema = z
     english: text,
     role: text,
     headline: text,
-    about: z.object({ lead: text, thesis: text, motivation: text }),
+    about: z.object({ lead: text, strengths: z.array(z.object({ keyword: text, proof: text })).min(1) }),
     email: z.email(),
     sourceDate: text,
     // A highlight states its value, or names a metric the page derives from the record (SSoT).
     highlights: z
-      .array(z.object({ value: text.optional(), metric: z.enum(["projects"]).optional(), label: text }))
+      .array(z.object({ value: text.optional(), metric: z.enum(["projects", "storeApps"]).optional(), label: text }))
       .min(1)
       .refine(items => items.every(item => Boolean(item.value) !== Boolean(item.metric)), { message: 'Each highlight needs exactly one of value or metric.' }),
     projects: z

@@ -9,7 +9,7 @@ import numberFont from '../assets/fonts/instrument-serif-italic.woff2?url';
 import { Copy, Check, ArrowUpRight, Settings, X, ChevronLeft, ChevronRight, RectangleHorizontal, MoveVertical, Maximize, Monitor, Sun, Moon } from 'lucide-react';
 import { restoreScript } from '../lib/preferences';
 const [first, ...rest] = portfolio.email.split('@');
-const fonts = criticalFonts([portfolio.name, portfolio.english, portfolio.role, portfolio.headline, ...Object.values(portfolio.about), ...portfolio.projects.map(project => project.navigationLabel), ...portfolio.highlights.flatMap(item => [item.label, item.value]), '연락하기'].join(''));
+const fonts = criticalFonts([portfolio.name, portfolio.english, portfolio.role, portfolio.headline, portfolio.about.lead, ...portfolio.about.strengths.flatMap(item => [item.keyword, item.proof]), ...portfolio.projects.map(project => project.navigationLabel), ...portfolio.highlights.flatMap(item => [item.label, item.value]), '연락하기'].join(''));
 ---
 <!doctype html>
 <html lang="ko">

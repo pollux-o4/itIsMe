@@ -388,7 +388,7 @@ test('the view menu grows from its button, switches sheets and flow, and keeps t
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   await expect.poll(isSheet).toBe(false);
-  expect(await page.locator('.hero .about-thesis').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(MIN_SCREEN_TEXT);
+  expect(await page.locator('.hero .about-strengths dd').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(MIN_SCREEN_TEXT);
   await page.setViewportSize({ width: 1280, height: 720 });
   await expect.poll(isSheet).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });

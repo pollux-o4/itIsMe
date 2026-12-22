@@ -99,17 +99,24 @@
 .hero-about {
   display: grid;
   gap: 8px;
-  max-width: 44em;
   margin-top: clamp(36px, calc(var(--fit) * 4.5), 64px);
 }
-/* One paragraph in three parts (portfolio.json about): one voice, one size. Only the marked keywords stand out,
-   so the reader's eye goes to them instead of to a whole bold block. */
-.about-lead, .about-thesis, .about-motivation {
-  font-size: var(--t-body);
-  line-height: 1.75;
-  color: var(--ink-soft);
-  text-wrap: pretty;
+/* One sentence says it all; below it the words that stand for the person lead, each with its proof in a quieter line.
+   Size, weight and space carry the emphasis: the title above holds the screen's only underline, so nothing here is marked. */
+.about-lead {
+  font-size: var(--t-head);
+  font-weight: 650;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
 }
+/* A pair joined by a middle dot (웹·앱) is one word: never broken before the dot. */
+.about-lead span { white-space: nowrap; }
+.about-strengths { display: grid; gap: 12px; margin-top: 16px; }
+.about-strengths > div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); align-items: baseline; font-size: var(--t-body); line-height: 1.5; }
+.about-strengths dt { font-size: 1.15em; font-weight: 720; letter-spacing: -0.02em; color: var(--ink); }
+.about-strengths dd { font-size: 0.94em; color: var(--muted); text-wrap: pretty; }
 .hero-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -282,8 +289,10 @@
   .hero-words, .hero-about { display: contents; }
   .hero-portrait { grid-column: 1 / span 4; grid-row: 1; }
   .about-lead { grid-column: 5 / -1; grid-row: 1; align-self: end; font-size: 15px; line-height: 1.6; text-wrap: pretty; }
-  .hero-title, .about-thesis, .about-motivation, .hero-stats { grid-column: 1 / -1; }
-  .about-thesis { margin-top: clamp(20px, calc(var(--fit) * 3), 28px); }
+  .hero-title, .about-strengths, .hero-stats { grid-column: 1 / -1; }
+  /* A keyword above its proof: side by side, both would be squeezed. */
+  .about-strengths > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .about-strengths { gap: 16px; margin-top: clamp(20px, calc(var(--fit) * 3), 28px); }
   .hero-title { margin-top: 28px; }
 }
 }

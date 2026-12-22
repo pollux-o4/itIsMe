@@ -9,6 +9,8 @@ import { lastMonth, recordSummary } from '../../lib/timeline';
 import RecordChart from './parts/RecordChart.astro';
 import { FLOW_CONDITIONS } from '../../lib/sheet';
 const lines = portfolio.headline.split('\n');
+// Every odd part is a pair joined by a middle dot (웹·앱), which hero.css keeps on one line.
+const leadParts = portfolio.about.lead.split(/(\S*·\S*)/);
 const [first] = portfolio.projects;
 ---
 <section id="start" class="hero" data-chapter aria-labelledby="intro-title">
@@ -27,9 +29,10 @@ const [first] = portfolio.projects;
           {lines.map((line, i) => <span class="line" style={`--line:${i}`}><span class={i === 1 ? 'mark' : undefined}>{line}</span></span>)}
         </h1>
         <div class="hero-about">
-          <p class="about-lead">{portfolio.about.lead}</p>
-          <p class="about-thesis"><Emphasis text={portfolio.about.thesis}/></p>
-          <p class="about-motivation"><Emphasis text={portfolio.about.motivation}/></p>
+          <p class="about-lead">{leadParts.map((part, i) => i % 2 ? <span>{part}</span> : part)}</p>
+          <dl class="about-strengths">
+            {portfolio.about.strengths.map(item => <div><dt>{item.keyword}</dt><dd>{item.proof}</dd></div>)}
+          </dl>
         </div>
         <dl class="hero-stats">
           {portfolio.highlights.map(item => <div><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
