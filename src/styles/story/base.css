@@ -153,10 +153,13 @@ details[open] > .disclosure-content { animation: unfold 380ms var(--ease-out); }
 }
 
 
+/* Flow only: a sheet is a fixed 1600px canvas, so the window's width must not re-lay its content. */
+@media (--flow) {
 @media screen and (max-width: 760px) {
   .story-body { font-size: 16px; }
   .section-head .label { grid-column: 1 / -1; }
   .section-head h2 { grid-column: 1 / -1; padding-top: 18px; }
+}
 }
 
 /* First paint lays out only the opening chapter; the rest render one per idle slice after load

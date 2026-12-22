@@ -273,6 +273,8 @@
     background: var(--picture-mat);
   }
 }
+/* Flow only: a sheet is a fixed 1600px canvas, so the window's width must not re-lay its content. */
+@media (--flow) {
 @media screen and (max-width: 599px) {
   /* Only a phone is too narrow for the claim beside the face: the face sits beside the lead-in sentence and looks at it; the claim follows below.
      From 600px the face keeps the desktop arrangement, so the sentence never floats beside a tall picture. */
@@ -284,6 +286,9 @@
   .about-thesis { margin-top: clamp(20px, calc(var(--fit) * 3), 28px); }
   .hero-title { margin-top: 28px; }
 }
+}
+/* Flow only: a sheet is a fixed 1600px canvas, so the window's width must not re-lay its content. */
+@media (--flow) {
 @media screen and (max-width: 760px) {
   .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero-stats div:nth-child(3) { padding-left: 0; border-left: 0; }
@@ -294,12 +299,13 @@
   .question-go { width: 44px; height: 44px; }
   .question-evidence { font-size: 15px; }
 }
+}
 
 /*
   Desktop: the opening is one screen, like a product hero. Height-aware sizes let a
   short laptop window hold the face, the claim and the numbers without a scroll.
 */
-@media print, (min-width: 761px) {
+@media print, (min-width: 761px), (--sheet) {
   .hero { padding-bottom: clamp(40px, calc(var(--fit) * 3.75), 96px); }
   .hero-grid { padding-top: clamp(20px, calc(var(--fit) * 2.2), 48px); }
   .hero-portrait img {
