@@ -86,8 +86,9 @@ test('each contents click lands on its chapter the first time, and a reload star
         for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); // the scroll, and the jump before it, are heard
       });
       await expect(page.locator('.masthead')).not.toHaveClass(/is-scroll-hidden/, { timeout: 100 });
+      // A late scroll event of the jump may hide it again before the click: then the reader scrolls up once more.
+      await page.locator(`.story-nav a[href="${id}"]`).click({ timeout: 1000 });
     }).toPass({ intervals: [50] });
-    await page.locator(`.story-nav a[href="${id}"]`).click();
     await expect.poll(() => landing(id), { timeout: 2000 }).toBeLessThanOrEqual(1);
   }
   await page.reload();
