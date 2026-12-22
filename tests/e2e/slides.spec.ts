@@ -92,6 +92,29 @@ test('DECK-002 a turning page folds from its corner about a still spine over a s
   expect(frames.at(-1)!.seen).toBeLessThan(0.5);
 });
 
+// Lifting the page into a leaf must not re-sample it: the page keeps its rect to the pixel and the flat part stays a 2D
+// transform (a 3D one, or a fractional origin, re-rasterises the text and it visibly blurs and jolts as a turn starts).
+test('DECK-002 lifting a page into a leaf keeps it pixel-aligned and flat', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize(FULL);
+  await page.goto('./');
+  const result = await page.evaluate(async () => {
+    const shell = document.querySelectorAll('.slide')[0].querySelector<HTMLElement>(':scope > .shell')!;
+    const rest = shell.getBoundingClientRect();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }));
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    document.querySelectorAll('.leaf, .leaf *').forEach(part => part.getAnimations().forEach(animation => { animation.pause(); animation.currentTime = 0; }));
+    const lifted = shell.getBoundingClientRect();
+    const unclip = shell.parentElement!;
+    const flat = [unclip.parentElement!, unclip].map(part => getComputedStyle(part).transform);
+    const eye = getComputedStyle(document.querySelector('.leaf')!).perspective; // perspective here would put the flat page in 3D
+    return { rest: [rest.left, rest.top, rest.width, rest.height], lifted: [lifted.left, lifted.top, lifted.width, lifted.height], flat, eye };
+  });
+  expect(result.lifted.map(v => Math.round(v * 100) / 100)).toEqual(result.rest.map(v => Math.round(v * 100) / 100));
+  expect(result.eye).toBe('none');
+  for (const transform of result.flat) expect(transform).not.toContain('matrix3d');
+});
+
 // 120 fps: a turn animates only what the GPU composites (transform, opacity), so no frame repaints the page.
 test('DECK-003 a page turn animates only composited properties', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });

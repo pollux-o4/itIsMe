@@ -1,4 +1,4 @@
-import { foldAt, foldEye, foldReach, type FoldFrame } from './shared/page-fold';
+import { foldAt, foldReach, type FoldFrame } from './shared/page-fold';
 
 // A page lifted off the deck as a leaf that folds (DECK--page-turn.feature, DECK-002): the page in a box clipped along the fold, its back in
 // another, and three shadows, each animated by compositor keyframes sampled from page-fold.ts. Only transforms and
@@ -38,17 +38,18 @@ const div = (cls: string, ...kids: Element[]) => { const e = document.createElem
 /** Fold `shell` (at `box` on screen) away (1) or back flat (-1). The leaf sits in the page's own slide, so it keeps its
  *  chapter's paper and ink; `put` returns the page to the deck. */
 export function turnLeaf(shell: HTMLElement, box: DOMRect, direction: 1 | -1) {
-  const { top, left, width, height } = box;
+  // Whole pixels, where layout painted the page: a fractional origin re-samples every glyph and edge by a fraction of a
+  // pixel, and the page visibly jolts as it is lifted and as it lands.
+  const top = Math.round(box.top), left = Math.round(box.left), { width, height } = box;
   const slide = shell.parentElement!;
   const crease = div('leaf-crease'), cast = div('leaf-cast'), under = div('leaf-under');
   const verso = div('leaf-verso', crease);
   const frontUnclip = div('leaf-unclip'), backUnclip = div('leaf-unclip', verso);
   const front = div('leaf-clip', frontUnclip), back = div('leaf-clip', backUnclip);
   const leaf = div('leaf', div('leaf-shade', under), front, back);
-  const eye = foldEye(width, height);
   leaf.setAttribute('aria-hidden', 'true');
   leaf.style.cssText = `top:${top}px;left:${left}px;width:${width}px;height:${height}px;--leaf-w:${width}px;--leaf-h:${height}px;`
-    + `--leaf-reach:${foldReach(width, height)}px;perspective:${eye.distance}px;perspective-origin:${eye.x}px ${eye.y}px`;
+    + `--leaf-reach:${foldReach(width, height)}px`;
   frontUnclip.append(shell, cast);
   slide.append(leaf);
 

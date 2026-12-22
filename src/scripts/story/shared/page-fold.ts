@@ -20,8 +20,9 @@ const inv = (m: M2): M2 => {
 const tr = (x: number, y: number): M2 => [1, 0, 0, 1, x, y];
 const rot = (r: number): M2 => [Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0];
 const round = (v: number, k: number) => Math.round(v * k) / k;
-// 1e-7: the clip box sits thousands of px from the page, so coarser rotations would shift the page by a visible fraction.
-export const css2 = (m: M2) => `matrix(${m.map(v => round(v, 1e7)).join(',')})`;
+// Full precision: the clip box sits thousands of px from the page, and the box and its inverse must cancel exactly, or
+// the compositor resamples the flat page and its text blurs (rounding to even 7 decimals left 1/1000 px and a visible blur).
+export const css2 = (m: M2) => `matrix(${m.join(',')})`;
 /** A 100×100 box stretched to w×h at (x, y), then placed by m. */
 const box = (m: M2, x: number, y: number, w: number, h: number) => mul(m, [w / 100, 0, 0, h / 100, x, y]);
 
@@ -37,8 +38,12 @@ export interface FoldFrame {
 /** The side of the box that clips a W×H leaf along any of its folds. */
 export const foldReach = (W: number, H: number) => Math.ceil(3 * (2 * W + H));
 
-/** The reader's eye over a W×H leaf, as CSS perspective on the leaf. */
-export const foldEye = (W: number, H: number) => ({ distance: Math.round(3 * Math.max(H, 1.4 * W)), x: W / 2, y: H * 0.45 });
+/** The reader's eye over a W×H leaf, as a transform prefix in page coordinates. Only the folded part stands in 3D; the
+ *  flat page keeps a 2D transform, so it is drawn pixel for pixel as it was at rest. */
+const eye = (W: number, H: number) => {
+  const x = W / 2, y = H * 0.45;
+  return `translate(${x}px,${y}px) perspective(${Math.round(3 * Math.max(H, 1.4 * W))}px) translate(${-x}px,${-y}px)`;
+};
 
 /** A W×H leaf t (0..1) of the way over. */
 export function foldAt(t: number, W: number, H: number): FoldFrame {
@@ -76,7 +81,7 @@ export function foldAt(t: number, W: number, H: number): FoldFrame {
   return {
     opacity: round(Math.min(1, (1 - t) / 0.12), 1e3),
     front: fold, unclip: css2(inv(clip)),
-    back: `${fold} translateX(${L}px) rotateY(${round((air * 180) / Math.PI, 1e3)}deg) translateX(${-L}px)`, verso: css2(back),
+    back: `${eye(W, H)} ${fold} translateX(${L}px) rotateY(${round((air * 180) / Math.PI, 1e3)}deg) translateX(${-L}px)`, verso: css2(back),
     crease: css2(mul(inv(back), box(frame, -cw, -D, cw, 2 * D))), creaseOpacity: round(0.35 + 0.65 * lift, 1e3),
     cast: css2(mul(tr(4 + 10 * sh, 6 + 14 * sh), back)), castOpacity: round(0.9 * sh, 1e3),
     under: css2(box(frame, 0, -D, uw, 2 * D)), underOpacity: round(0.25 + 0.75 * lift, 1e3),
