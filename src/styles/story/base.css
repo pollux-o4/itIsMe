@@ -5,7 +5,8 @@ html {
 }
 @media screen and (max-width: 1099px) { html { scroll-padding-top: 124px; } }
 body { margin: 0; }
-[hidden] { display: none !important; }
+/* until-found hides without removing: the browser's find still reads it (shared/deck.ts). */
+[hidden]:not([hidden="until-found"]) { display: none !important; }
 .story-body {
   font-family: var(--sans);
   font-size: 17px;
@@ -162,12 +163,14 @@ details[open] > .disclosure-content { animation: unfold 380ms var(--ease-out); }
 }
 }
 
-/* First paint lays out only the opening chapter; the rest render one per idle slice after load
-   (render-budget.ts), keeping each layout task short while audits still see the whole story. */
-.story-main > [data-chapter]:not(:first-child, .is-rendered) {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 1200px;
-}
+/* First paint lays out only the opening chapter. After load render-budget.ts opens the rest one step per idle slice, a
+   chapter and then each of its sheets, keeping every layout task short while audits still see the whole story. On stage
+   a deck decides for itself which sheets render (slides.css). Without scripts nothing would open them, so nothing waits. */
+@media (--flow) { @media (scripting: enabled) {
+.story-main > [data-chapter]:not(:first-child) { &:not(.is-rendered), & .slide:not(.is-rendered) { content-visibility: auto; } }
+.story-main > [data-chapter] { contain-intrinsic-size: auto 1200px; }
+.story-main .slide { contain-intrinsic-size: auto 800px; }
+} }
 
 @media (prefers-reduced-motion: reduce) {
   .story-body *, .story-body *::before, .story-body *::after {

@@ -4,7 +4,7 @@
   .story-body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .masthead, .reading-progress, .skip-link, .work-preview, .contact-actions, .print-status, .view-offer { display: none !important; }
   .story-body *, .story-body *::before, .story-body *::after { animation: none !important; transition: none !important; }
-  .story-main > [data-chapter] { content-visibility: visible !important; }
+  .story-main > [data-chapter], .story-main .slide { content-visibility: visible !important; }
   .hero-title .line > span, .case-title .line > span { transform: none !important; }
   .visual-card { opacity: 1 !important; }
   /* Folded detail stays on the web; paper keeps the sentence that describes the still picture. */
