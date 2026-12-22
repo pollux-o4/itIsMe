@@ -1,5 +1,5 @@
+import { foldKeyframes, turnLeaf } from './page-leaf';
 import { isDeck } from './shared/deck';
-import { foldAt, foldEye, foldReach } from './shared/page-fold';
 import { isScrollLocked } from './shared/scroll-lock';
 
 // Landscape sheets (ADR-0002) are a deck: the page rests on exactly one sheet, and one wheel gesture, key or swipe
@@ -12,31 +12,11 @@ import { isScrollLocked } from './shared/scroll-lock';
 
 const NEXT = new Set(['ArrowDown', 'PageDown', ' ', 'ArrowRight']);
 const PREV = new Set(['ArrowUp', 'PageUp', 'ArrowLeft']);
-const TURN_MS = 620;
 const GESTURE_GAP = 180; // ms of wheel silence that ends one gesture (trackpad inertia keeps firing until then)
 const SWIPE = 48; // px of vertical travel that makes a touch a swipe
 const EDGE = 2; // px of tolerance when reading where a sheet sits
 
 type Direction = 1 | -1;
-
-const FRAMES = 96; // samples of the fold over one turn: dense enough that the compositor's blend between them is exact
-const smooth = (u: number) => u * u * (3 - 2 * u); // the leaf starts slowly as it lifts and settles as it lands
-
-/** One turn as compositor keyframes: only transforms and opacity move, so every frame fits 120 fps. */
-function foldKeyframes(width: number, height: number) {
-  const frames = Array.from({ length: FRAMES + 1 }, (_, i) => foldAt(smooth(i / FRAMES), width, height));
-  const at = (pick: (f: ReturnType<typeof foldAt>) => Keyframe) => frames.map(pick);
-  return {
-    leaf: at(f => ({ opacity: f.opacity })),
-    lift: at(f => ({ transform: f.lift })),
-    front: at(f => ({ transform: f.front })), frontUnclip: at(f => ({ transform: f.unclip })),
-    back: at(f => ({ transform: f.back })), backUnclip: at(f => ({ transform: f.unclip })),
-    verso: at(f => ({ transform: f.verso })),
-    crease: at(f => ({ transform: f.crease, opacity: f.creaseOpacity })),
-    cast: at(f => ({ transform: f.cast, opacity: f.castOpacity })),
-    under: at(f => ({ transform: f.under, opacity: f.underOpacity })),
-  };
-}
 
 export function initializeSheetPager(signal: AbortSignal) {
   const root = document.documentElement;
@@ -61,58 +41,32 @@ export function initializeSheetPager(signal: AbortSignal) {
 
   let running: { animation: Animation; done: () => void } | null = null;
 
-  /** Lift a page off the deck into a leaf that can fold: the page in a box clipped along the fold, its back in
-   *  another, and the shadows. The leaf sits in the page's own slide, so it keeps its chapter's paper and ink. */
-  const lift = (shell: HTMLElement) => {
-    const { top, left, width, height } = shell.getBoundingClientRect();
-    const slide = shell.parentElement!;
-    const part = (cls: string, ...kids: Element[]) => { const e = document.createElement('div'); e.className = cls; e.append(...kids); return e; };
-    const crease = part('leaf-crease'), cast = part('leaf-cast'), under = part('leaf-under');
-    const verso = part('leaf-verso', crease);
-    const frontUnclip = part('leaf-unclip'), backUnclip = part('leaf-unclip', verso);
-    const front = part('leaf-clip', frontUnclip), back = part('leaf-clip', backUnclip);
-    const spine = part('leaf-lift', front, back);
-    const leaf = part('leaf', part('leaf-shade', under), spine);
-    const eye = foldEye(width, height);
-    leaf.setAttribute('aria-hidden', 'true');
-    leaf.style.cssText = `top:${top}px;left:${left}px;width:${width}px;height:${height}px;--leaf-w:${width}px;--leaf-h:${height}px;--leaf-reach:${foldReach(width, height)}px;perspective:${eye.distance}px;perspective-origin:${eye.x}px ${eye.y}px`;
-    slide.append(leaf);
-    frontUnclip.append(shell, cast);
-    const parts = { leaf, lift: spine, front, frontUnclip, back, backUnclip, verso, crease, cast, under };
-    return { leaf, parts, width, height, put: () => { slide.prepend(shell); leaf.remove(); } };
-  };
-
   function turn(direction: Direction) {
     running?.animation.finish();
+    // Every read before any write, so starting a turn never forces a layout (one 120 fps frame is 8 ms).
     const from = current();
     const all = slides();
     const target = all[all.indexOf(from) + direction];
     if (!target) return;
-    const fromShell = from.querySelector<HTMLElement>(':scope > .shell');
-    const toShell = target.querySelector<HTMLElement>(':scope > .shell');
-    if (motion.matches || !fromShell || !toShell) { rest(target); return; }
+    const shell = (direction > 0 ? from : target).querySelector<HTMLElement>(':scope > .shell');
+    const y = window.scrollY;
+    const targetTop = restOf(target);
+    if (motion.matches || !shell) { window.scrollTo({ top: targetTop, behavior: 'instant' }); return; }
+    const box = shell.getBoundingClientRect();
 
-    // Forward: lift the current page, put the next one in place beneath it, fold the lifted page away.
-    // Back: lift the previous page over the current one and fold it back flat, then rest on it.
-    let lifted: ReturnType<typeof lift>;
-    if (direction > 0) { lifted = lift(fromShell); rest(target); }
-    else {
-      // Place the previous page where it will rest before lifting it, so it lifts from its own resting spot.
-      const y = window.scrollY;
-      rest(target);
-      lifted = lift(toShell);
-      window.scrollTo({ top: y, behavior: 'instant' });
-    }
-    const keys = foldKeyframes(lifted.width, lifted.height);
-    const timing: KeyframeAnimationOptions = { duration: TURN_MS, easing: 'linear', direction: direction > 0 ? 'normal' : 'reverse' };
-    const animations = (Object.keys(keys) as (keyof typeof keys)[]).map(name => lifted.parts[name].animate(keys[name], timing));
-    const animation = animations[0];
-    animation.addEventListener('finish', () => animations.forEach(a => a.finish()));
+    // Forward: the current page lifts and folds away, uncovering the next one put in place beneath it.
+    // Back: the previous page is lifted where it will rest, folds back flat over the current one, then the deck rests on it.
+    const placed = direction > 0 ? box : new DOMRect(box.x, box.y - (targetTop - y), box.width, box.height);
+    // Scroll while layout is still clean (scrolling after the DOM changed would force a layout), then lift.
+    if (direction > 0) window.scrollTo({ top: targetTop, behavior: 'instant' });
+    const leaf = turnLeaf(shell, placed, direction);
+    const { animation } = leaf;
+    animation.addEventListener('finish', leaf.finish);
     const done = () => {
       if (running?.animation !== animation) return;
       running = null;
-      lifted.put();
-      if (direction < 0) rest(target);
+      leaf.put();
+      if (direction < 0) window.scrollTo({ top: targetTop, behavior: 'instant' });
     };
     running = { animation, done };
     animation.finished.then(done, done);
@@ -178,5 +132,8 @@ export function initializeSheetPager(signal: AbortSignal) {
     requestAnimationFrame(() => realign(slide));
   }, { signal });
   window.addEventListener('resize', () => realign(current()), { signal });
+  // Sample the fold for this screen while idle, so the first turn starts as fast as the rest.
+  const warm = () => { const shell = current()?.querySelector<HTMLElement>(':scope > .shell'); if (!isDeck() || !shell) return; const { width, height } = shell.getBoundingClientRect(); foldKeyframes(width, height); };
+  (window.requestIdleCallback ?? setTimeout)(warm);
   signal.addEventListener('abort', () => running?.animation.finish(), { once: true });
 }
