@@ -21,7 +21,8 @@ const inv = (m: M2): M2 => {
 const tr = (x: number, y: number): M2 => [1, 0, 0, 1, x, y];
 const rot = (r: number): M2 => [Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0];
 const round = (v: number, k: number) => Math.round(v * k) / k;
-export const css2 = (m: M2) => `matrix(${m.map(v => round(v, 1e4)).join(',')})`;
+// 1e-7: the clip box sits thousands of px from the page, so coarser rotations would shift the page by a visible fraction.
+export const css2 = (m: M2) => `matrix(${m.map(v => round(v, 1e7)).join(',')})`;
 /** A 100×100 box stretched to w×h at (x, y), then placed by m. */
 const box = (m: M2, x: number, y: number, w: number, h: number) => mul(m, [w / 100, 0, 0, h / 100, x, y]);
 

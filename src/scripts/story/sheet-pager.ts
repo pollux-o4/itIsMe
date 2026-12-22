@@ -134,6 +134,6 @@ export function initializeSheetPager(signal: AbortSignal) {
   window.addEventListener('resize', () => realign(current()), { signal });
   // Sample the fold for this screen while idle, so the first turn starts as fast as the rest.
   const warm = () => { const shell = current()?.querySelector<HTMLElement>(':scope > .shell'); if (!isDeck() || !shell) return; const { width, height } = shell.getBoundingClientRect(); foldKeyframes(width, height); };
-  (window.requestIdleCallback ?? setTimeout)(warm);
+  if ('requestIdleCallback' in window) window.requestIdleCallback(warm); // elsewhere the first turn samples it (~4 ms)
   signal.addEventListener('abort', () => running?.animation.finish(), { once: true });
 }
