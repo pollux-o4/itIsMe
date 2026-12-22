@@ -17,7 +17,7 @@ concurrency:
   group: pages-${{ github.ref }}
   cancel-in-progress: ${{ github.ref == 'refs/heads/dev' }}
 
-# verify, e2e run in parallel: one serial chain took 200s. 3+2 minutes keep the chain within 5.
+# verify and e2e run side by side: in one chain they took 200 s. 3 + 2 minutes keep the longest chain within 5.
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -36,30 +36,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     name: e2e (${{ matrix.name }})
+    # Browsers and fonts come in the image: installing them took 16 s or 3 minutes, as fast as the Ubuntu mirror was that day.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --ipc=host
+    env:
+      HOME: /root  # Firefox refuses a home owned by another user
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: chromium-sheets
-            browser: chromium
             args: "--project=chromium-1440"
           - name: chromium-widths
-            browser: chromium
             args: "--project=chromium-320 --project=chromium-390 --project=chromium-1024"
           - name: firefox
-            browser: firefox
             args: "--project=firefox-desktop"
           - name: webkit-1
-            browser: webkit
             args: "--project=webkit-mobile --shard=1/2"
           - name: webkit-2
-            browser: webkit
             args: "--project=webkit-mobile --shard=2/2"
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
       - run: pnpm exec playwright test ${{ matrix.args }}
       - uses: actions/upload-artifact@v4
         if: failure()

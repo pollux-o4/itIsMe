@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { version } from '@playwright/test/package.json';
 import playwrightConfig from '../../playwright.config.ts';
 
-// Fitness tests for docs/specs/process/CI--time-budget.feature (CI-001..004).
-type Entry = { name: string; browser: string; args: string };
-type Job = { needs?: string | string[]; 'timeout-minutes'?: number; if?: string; strategy?: { matrix?: { include?: Entry[] } } };
+// Fitness tests for docs/specs/process/CI--time-budget.feature (CI-001..005).
+type Entry = { name: string; args: string };
+type Job = { needs?: string | string[]; container?: { image?: string }; 'timeout-minutes'?: number; if?: string; strategy?: { matrix?: { include?: Entry[] } } };
 type Workflow = { env?: Record<string, unknown>; jobs: Record<string, Job> };
 
 const workflow = parse(readFileSync(new URL('../../.github/workflows/deploy.yml', import.meta.url), 'utf8')) as Workflow;
@@ -32,23 +33,21 @@ function isComplete(shards: [number, number][]): boolean {
   const indexes = shards.map(([i]) => i).sort((a, b) => a - b);
   return indexes.length === total && indexes.every((i, k) => i === k + 1);
 }
-function coverage(entries: Entry[], browserOf: Map<string, string>) {
+function coverage(entries: Entry[], known: string[]) {
   const shardsOf = new Map<string, [number, number][]>();
   const unknown: string[] = [];
-  const mismatched: string[] = [];
   for (const entry of entries) {
     const { projects, shard } = parseArgs(entry.args);
     for (const name of projects) {
-      if (!browserOf.has(name)) unknown.push(name);
-      else if (browserOf.get(name) !== entry.browser) mismatched.push(`${entry.name}:${name}`);
+      if (!known.includes(name)) unknown.push(name);
       shardsOf.set(name, [...(shardsOf.get(name) ?? []), shard]);
     }
   }
-  const incomplete = [...browserOf.keys()].filter(name => !isComplete(shardsOf.get(name) ?? []));
-  return { unknown, mismatched, incomplete };
+  const incomplete = known.filter(name => !isComplete(shardsOf.get(name) ?? []));
+  return { unknown, incomplete };
 }
 
-const browserOf = new Map((playwrightConfig.projects ?? []).map((p): [string, string] => [p.name ?? '', String(p.use?.browserName)]));
+const projects = (playwrightConfig.projects ?? []).map(project => project.name ?? '');
 const entries = jobs.e2e?.strategy?.matrix?.include ?? [];
 
 describe('CI time budget', () => {
@@ -72,7 +71,10 @@ describe('CI time budget', () => {
 
   it('CI-004 every project runs in exactly one group, or in every shard of one set', () => {
     expect(entries.length).toBeGreaterThan(0);
-    const { unknown, mismatched, incomplete } = coverage(entries, browserOf);
-    expect({ unknown, mismatched, incomplete }).toEqual({ unknown: [], mismatched: [], incomplete: [] });
+    expect(coverage(entries, projects)).toEqual({ unknown: [], incomplete: [] });
+  });
+
+  it('CI-005 the browser image is the one of the installed Playwright', () => {
+    expect(jobs.e2e.container?.image).toMatch(new RegExp(`:v${version.replaceAll('.', '\\.')}-`));
   });
 });

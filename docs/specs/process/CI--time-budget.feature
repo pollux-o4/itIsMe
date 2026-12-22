@@ -27,4 +27,8 @@ Feature: A CI run that stays within its time budget
     Then every Playwright project runs in exactly one group
     Or every shard 1..n of one group set runs it, with no shard missing or repeated
     And every project named in a group exists in playwright.config.ts
-    And the browser of each group equals the browserName of its projects
+
+  # CI-005
+  Scenario: No check waits for a browser download
+    Then the e2e groups run in the Playwright image, browsers and fonts included
+    And the image version equals the installed @playwright/test version
