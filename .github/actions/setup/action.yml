@@ -1,0 +1,15 @@
+name: Set up Node, pnpm and dependencies
+description: Install Node 24, pinned pnpm and locked dependencies.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version: '24'
+        # pnpm is installed in the next step; auto-caching it here fails.
+        package-manager-cache: false
+    - run: npm install --global pnpm@12.15.0
+      shell: bash
+    - run: pnpm install --frozen-lockfile
+      shell: bash

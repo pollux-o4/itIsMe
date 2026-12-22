@@ -8,41 +8,72 @@ on:
 permissions:
   contents: read
 
-# Per branch: a dev push queued behind a main deploy must not replace (cancel) it.
+env:
+  # Soft CI budget in seconds; exceeding it only emits a warning (see budget job).
+  WARN_SECONDS: "120"
+
+# Per branch: a main deploy is never cancelled; a newer dev push replaces the older dev check.
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref == 'refs/heads/dev' }}
 
+# verify, e2e run in parallel: one serial chain took 200s. 3+2 minutes keep the chain within 5.
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-          # pnpm is installed in the next step; auto-caching it here fails.
-          package-manager-cache: false
-      - run: npm install --global pnpm@12.15.0
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: pnpm verify
-      - run: pnpm exec playwright install --with-deps chromium firefox webkit
-      - run: pnpm exec playwright test
+      - name: Stage Pages artifact
+        # shortcut: Pages 액션의 Node 20 폐기 경고는 Node 24 강제 실행으로 통과, Node 24 지원 버전 갱신 시 재검증.
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    name: e2e (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: chromium-sheets
+            browser: chromium
+            args: "--project=chromium-1440"
+          - name: chromium-widths
+            browser: chromium
+            args: "--project=chromium-320 --project=chromium-390 --project=chromium-1024"
+          - name: firefox
+            browser: firefox
+            args: "--project=firefox-desktop"
+          - name: webkit-1
+            browser: webkit
+            args: "--project=webkit-mobile --shard=1/2"
+          - name: webkit-2
+            browser: webkit
+            args: "--project=webkit-mobile --shard=2/2"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm exec playwright test ${{ matrix.args }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: browser-regressions
+          name: browser-regressions-${{ matrix.name }}
           path: |
             output/playwright
             output/test-results
-      # shortcut: Pages 액션의 Node 20 폐기 경고는 Node 24 강제 실행으로 통과, Node 24 지원 버전 갱신 시 재검증.
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist
+
   deploy:
-    needs: build
+    needs: [verify, e2e]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     permissions:
       pages: write
       id-token: write
@@ -53,3 +84,25 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+  budget:
+    needs: [verify, e2e, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    permissions:
+      actions: read
+    steps:
+      - name: Report run duration against budget
+        # Informational only: a lookup failure must never fail the run.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" -q .run_started_at) || exit 0
+          start_epoch=$(date -d "$started" +%s) || exit 0
+          seconds=$(( $(date +%s) - start_epoch ))
+          echo "CI elapsed: ${seconds}s (budget ${WARN_SECONDS}s)"
+          if [ "$seconds" -gt "$WARN_SECONDS" ]; then
+            echo "::warning title=CI budget::CI took ${seconds}s, over the ${WARN_SECONDS}s budget"
+          fi
