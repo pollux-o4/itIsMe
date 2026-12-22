@@ -28,7 +28,11 @@
 .story-body {
   --paper: #eeebe4;
   --paper-deep: #e5e1d7;
-  --desk: #1b1b1c; /* the one surface every 16:9 sheet rests on, in every chapter and theme */
+  /* The one surface every 16:9 sheet and the masthead rest on, the same in every chapter: the paper's own hue a step
+     deeper, so the sheet stands out by light and shadow. Muted text on it keeps 4.5:1. */
+  --desk: #e0dbd0;
+  --sheet-edge: rgb(70 58 36 / 0.12);
+  --sheet-shadow: rgb(70 58 36 / 0.2);
   --ink: #141311;
   --ink-soft: #3b3933;
   --muted: #625e55;
@@ -94,6 +98,9 @@
 :root[data-theme="dark"] .story-body {
   --paper: #131210;
   --paper-deep: #1c1b18;
+  --desk: #1b1b1c;
+  --sheet-edge: rgb(0 0 0 / 0.3);
+  --sheet-shadow: rgb(0 0 0 / 0.35);
   --ink: #eeebe4;
   --ink-soft: #d3cfc5;
   --muted: #a39e93;
