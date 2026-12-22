@@ -55,9 +55,11 @@ export function turnLeaf(shell: HTMLElement, box: DOMRect, direction: 1 | -1) {
   const parts: Record<Part, HTMLElement> = { leaf, front, frontUnclip, back, backUnclip, verso, crease, cast, under };
   const keys = foldKeyframes(width, height);
   const timing: KeyframeAnimationOptions = { duration: TURN_MS, easing: 'linear', direction: direction > 0 ? 'normal' : 'reverse' };
-  const animations = (Object.keys(PICK) as Part[]).map(part => parts[part].animate(keys[part], timing));
+  // Created paused: the leaf first shows exactly the page it replaces, and starts moving only once drawn (play).
+  const animations = (Object.keys(PICK) as Part[]).map(part => { const a = parts[part].animate(keys[part], timing); a.pause(); return a; });
   return {
     animation: animations[0],
+    play: () => animations.forEach(a => a.play()),
     finish: () => animations.forEach(a => a.finish()),
     put: () => { slide.prepend(shell); leaf.remove(); },
   };

@@ -17,6 +17,7 @@ Feature: Turning 16:9 sheets like paper
     When a page turns forward
     Then its bottom-right corner curls over along a moving fold, showing the page's back and shadows
     And only the fold moves it, so one page reads as one sheet
+    And the leaf is drawn over its own page before the next sheet moves in beneath it, so the next page never flashes
     And the sheet beneath never moves
     And the turned page fades as it settles past the spine instead of vanishing at full strength
 

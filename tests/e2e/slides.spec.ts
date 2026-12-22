@@ -72,19 +72,22 @@ test('DECK-002 a turning page folds from its corner about a still spine over a s
   await page.locator('body').click({ position: { x: 5, y: 500 } });
   const frames = await page.evaluate(async () => {
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }));
-    const out: { leaf: string; spine: number; width: number; under: number; seen: number }[] = [];
+    const out: { leaf: string; spine: number; width: number; under: number; seen: number; moving: boolean }[] = [];
     while (document.querySelector('.leaf')) {
+      const moving = (document.querySelector('.leaf')!.getAnimations()[0]?.currentTime ?? 0) as number > 0;
       const leaf = document.querySelector('.leaf')!.getBoundingClientRect();
       const front = document.querySelector('.leaf .shell')!.getBoundingClientRect();
       const under = document.querySelectorAll('.slide')[1].getBoundingClientRect().top;
-      out.push({ leaf: `${Math.round(leaf.left)},${Math.round(leaf.top)}`, spine: Math.round(front.left - leaf.left), width: front.width / leaf.width, under: Math.round(under), seen: Number(getComputedStyle(document.querySelector('.leaf')!).opacity) });
+      out.push({ leaf: `${Math.round(leaf.left)},${Math.round(leaf.top)}`, spine: Math.round(front.left - leaf.left), width: front.width / leaf.width, under: Math.round(under), seen: Number(getComputedStyle(document.querySelector('.leaf')!).opacity), moving });
       await new Promise(requestAnimationFrame);
     }
     return out;
   });
   expect(frames.length).toBeGreaterThan(10);
   expect(new Set(frames.map(frame => frame.leaf)).size).toBe(1);
-  expect(new Set(frames.map(frame => frame.under))).toEqual(new Set([CHROME.top]));
+  // The leaf is drawn over its own page before anything moves; from the first moving frame the next page lies beneath.
+  expect(frames[0].moving).toBe(false);
+  expect(new Set(frames.filter(frame => frame.moving).map(frame => frame.under))).toEqual(new Set([CHROME.top]));
   for (const frame of frames.filter(frame => frame.seen > 0.5)) expect(Math.abs(frame.spine)).toBeLessThanOrEqual(2);
   expect(frames.at(-1)!.seen).toBeLessThan(0.5);
 });

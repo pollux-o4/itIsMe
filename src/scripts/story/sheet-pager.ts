@@ -41,7 +41,8 @@ export function initializeSheetPager(signal: AbortSignal) {
   let running: { animation: Animation; done: () => void } | null = null;
 
   function turn(direction: Direction) {
-    running?.animation.finish();
+    // A new input lands the running turn at once (synchronously, so this turn starts from the sheet it landed on).
+    if (running) { const { animation, done } = running; animation.finish(); done(); }
     // Every read before any write, so starting a turn never forces a layout (one 120 fps frame is 8 ms).
     const from = current();
     const all = slides();
@@ -56,22 +57,29 @@ export function initializeSheetPager(signal: AbortSignal) {
     // Forward: the current page lifts and folds away, uncovering the next one put in place beneath it.
     // Back: the previous page is lifted where it will rest, folds back flat over the current one, then the deck rests on it.
     const placed = direction > 0 ? box : new DOMRect(box.x, box.y - (targetTop - y), box.width, box.height);
-    // Scroll while layout is still clean (scrolling after the DOM changed would force a layout), then lift.
-    if (direction > 0) window.scrollTo({ top: targetTop, behavior: 'instant' });
+    // Lift first and move nothing: the leaf shows exactly the page it replaces. Only once it has been drawn does the
+    // deck switch to the next sheet beneath it and the fold start, so the next page never flashes before the turn.
     const leaf = turnLeaf(shell, placed, direction);
     // The chrome (masthead tone, current chapter) follows the page the reader sees, not the scroll position the deck
     // jumped to: forward, once the new page is half uncovered; back, once the old page lies flat.
     root.classList.add(TURNING);
     const present = () => { if (!root.classList.contains(TURNING)) return; root.classList.remove(TURNING); window.dispatchEvent(new Event(PRESENT)); };
-    const half = direction > 0 ? window.setTimeout(present, TURN_MS / 2) : 0;
+    let half = 0;
     const { animation } = leaf;
+    const start = () => {
+      if (running?.animation !== animation) return;
+      if (direction > 0) window.scrollTo({ top: targetTop, behavior: 'instant' });
+      leaf.play();
+      if (direction > 0) half = window.setTimeout(present, TURN_MS / 2);
+    };
+    requestAnimationFrame(() => requestAnimationFrame(start)); // the second frame begins after the leaf was presented
     animation.addEventListener('finish', leaf.finish);
     const done = () => {
       if (running?.animation !== animation) return;
       running = null;
       window.clearTimeout(half);
       leaf.put();
-      if (direction < 0) window.scrollTo({ top: targetTop, behavior: 'instant' });
+      window.scrollTo({ top: targetTop, behavior: 'instant' });
       present();
     };
     running = { animation, done };
