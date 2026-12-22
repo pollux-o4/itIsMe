@@ -1,19 +1,26 @@
 import { expect, test } from '@playwright/test';
 import portfolio from '../../src/data/portfolio.json' with { type: 'json' };
+import { bring } from './layout/deck';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./#archive');
 });
 
 test('classification and highlights read without a click', async ({ page }) => {
-  for (const { label } of portfolio.otherProjectCategories) await expect(page.locator('#archive').getByRole('heading', { level: 3, name: new RegExp(`^${label}`) })).toBeVisible();
+  for (const { label } of portfolio.otherProjectCategories) {
+    const heading = page.locator('#archive').getByRole('heading', { level: 3, name: new RegExp(`^${label}`), includeHidden: true });
+    await bring(heading);
+    await expect(heading).toBeVisible();
+  }
   await expect(page.locator('#archive .work-row')).toHaveCount(portfolio.otherProjects.length);
+  await bring(page.locator('#dropout'));
   await expect(page.locator('#dropout .work-highlight')).toContainText('89%');
   await expect(page.locator('#dropout .work-type')).toBeVisible();
 });
 
 test('hovering a row keeps its columns aligned', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Touch has no hover.');
+  await bring(page.locator('#arxiv'));
   const before = await page.locator('#arxiv .work-title').boundingBox();
   await page.locator('#arxiv > summary').hover();
   await page.waitForTimeout(400);
@@ -25,7 +32,7 @@ test('hovering a row shows what it holds, and opening it hands over', async ({ p
   test.skip(isMobile, 'Touch has no hover.');
   const card = page.locator('.work-preview');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.locator('#vit > summary').scrollIntoViewIfNeeded();
+  await bring(page.locator('#vit > summary'));
   // Scrolling hides the card by design; a scroll event that lands after the hover must not fail the check.
   await expect(async () => {
     await page.locator('#vit > summary').hover();
@@ -62,7 +69,7 @@ test('print is one 1600x900 page per sheet', async ({ page, browserName }, testI
 test('each case shows what the project is beside its title', async ({ page }) => {
   for (const id of ['nutrition', 'agriculture', 'engine']) {
     const visual = page.locator(`#${id} .case-visual`);
-    await visual.scrollIntoViewIfNeeded();
+    await bring(visual);
     await expect(visual.locator('.visual-front')).toBeVisible();
     await expect(visual.locator('.visual-back')).toHaveCount(1);
   }
@@ -74,6 +81,7 @@ test('each case shows what the project is beside its title', async ({ page }) =>
 test('the case picture leaves the brief on the first screen', async ({ page }) => {
   // Layout, not motion: scrolled between sheets a page would be mid-turn (slides.css), so hold pages still.
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await bring(page.locator('#engine .case-head'));
   await page.locator('#engine .case-head').evaluate(el => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 20, behavior: 'instant' }));
   const brief = await page.locator('#engine .case-brief').boundingBox();
   const viewport = page.viewportSize()!;

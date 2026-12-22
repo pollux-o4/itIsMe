@@ -12,5 +12,5 @@
   .print-text { display: inline; }
   .slide { break-after: page; break-inside: avoid; }
   /* A printer may impose its own paper (A4) instead of the 1600x900 page: the canvas then shrinks to fit that page whole. */
-  .slide > .shell { height: 900px; overflow: hidden; zoom: min(1, tan(atan2(100vw, 1600px)), tan(atan2(100vh, 900px))); }
+  .slide .shell { height: 900px; overflow: hidden; zoom: min(1, tan(atan2(100vw, 1600px)), tan(atan2(100vh, 900px))); }
 }

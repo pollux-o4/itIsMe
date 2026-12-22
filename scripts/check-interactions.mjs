@@ -69,7 +69,7 @@ const sandbox = {
   ResizeObserver: class { observe() {} disconnect() {} },
   navigator: { clipboard: { writeText: async value => { if (failCopy) throw new Error('denied'); copied = value; } } },
   requestAnimationFrame: cb => { frames.push(cb); return frames.length; }, cancelAnimationFrame: () => {}, clearTimeout: () => {},
-  getComputedStyle: () => ({ top: '0px' }),
+  getComputedStyle: () => ({ top: '0px', getPropertyValue: () => '' }),
 };
 const modules = new Map();
 // Node-style resolution for the shapes the story uses: an explicit .ts path (shared with Node-run config), a file module, or a folder with index.ts.

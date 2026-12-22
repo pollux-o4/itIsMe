@@ -1,89 +1,60 @@
-import { foldKeyframes, TURN_MS, turnLeaf } from './page-leaf';
-import { PRESENT, RETONING, TURNING } from './shared/deck';
-import { isDeck } from './shared/deck';
+import { foldKeyframes, leafOf, TURN_MS, turnLeaf } from './page-leaf';
+import { isDeck, leaveDeck, presentSheet, sheetOf, sheets, SHOW, showSheet, shownSheet } from './shared/deck';
 import { isScrollLocked } from './shared/scroll-lock';
+import { STAGE_ATTRIBUTE } from '../../lib/preferences';
 
-// Landscape sheets (ADR-0002) are a deck: the page rests on exactly one sheet, and one wheel gesture, key or swipe
-// turns one page like paper. Forward, the current page's corner curls over along a fold and the leaf lifts away about
-// its left edge (page-fold.ts), uncovering the next one already in place; back, the previous page folds back over the
-// current one and lies flat.
-// Motion is time-based, never tied to the scroll position, so nothing drifts while it plays; a new input finishes the
-// running turn at once and starts the next, so no input is lost. Reduced motion turns instantly.
-// A sheet never scrolls (slides.css), so every gesture turns a page; only a scrollable box inside a sheet keeps it.
+// Landscape sheets (ADR-0002) are a deck on a stage (deck.ts): every sheet sits fixed in one place and one is shown,
+// so turning a page moves nothing but the page. One wheel gesture, key or swipe turns one page like paper. Forward,
+// the shown page lifts as a leaf and folds away about its left edge (page-fold.ts), uncovering the next one already on
+// stage beneath it; back, the previous page is lifted where it rests and folds back flat over the shown one.
+// Motion is time-based; a new input finishes the running turn at once and starts the next, so no input is lost.
+// Reduced motion turns instantly. A sheet never scrolls (slides.css); only a scrollable box inside one keeps a gesture.
 
 const NEXT = new Set(['ArrowDown', 'PageDown', ' ', 'ArrowRight']);
 const PREV = new Set(['ArrowUp', 'PageUp', 'ArrowLeft']);
 const GESTURE_GAP = 180; // ms of wheel silence that ends one gesture (trackpad inertia keeps firing until then)
 const SWIPE = 48; // px of vertical travel that makes a touch a swipe
-const EDGE = 2; // px of tolerance when reading where a sheet sits
+/** On the sheet whose page is the turning leaf: drawn above the stage, so the leaf can fold over the shown sheet. */
+const LIFTED = 'data-deck-leaf';
 
 type Direction = 1 | -1;
 
 export function initializeSheetPager(signal: AbortSignal) {
-  const root = document.documentElement;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const masthead = () => document.querySelector<HTMLElement>('.masthead')?.offsetHeight ?? 0;
-  const slides = () => [...document.querySelectorAll<HTMLElement>('.slide')];
-  const restOf = (slide: HTMLElement) => window.scrollY + slide.getBoundingClientRect().top - masthead();
-  const rest = (slide: HTMLElement) => window.scrollTo({ top: restOf(slide), behavior: 'instant' });
-
-  /** The sheet the reader is on: the last one whose top has reached the masthead. */
-  const current = () => {
-    const line = masthead() + EDGE;
-    const all = slides();
-    return all.findLast(slide => slide.getBoundingClientRect().top <= line) ?? all[0];
-  };
-
   let running: { animation: Animation; done: () => void } | null = null;
 
   function turn(direction: Direction) {
     // A new input lands the running turn at once (synchronously, so this turn starts from the sheet it landed on).
     if (running) { const { animation, done } = running; animation.finish(); done(); }
-    // Every read before any write, so starting a turn never forces a layout (one 120 fps frame is 8 ms).
-    const from = current();
-    const all = slides();
+    const from = shownSheet();
+    if (!from) return;
+    const all = sheets();
     const target = all[all.indexOf(from) + direction];
     if (!target) return;
-    const shell = (direction > 0 ? from : target).querySelector<HTMLElement>(':scope > .shell');
-    const y = window.scrollY;
-    const targetTop = restOf(target);
-    if (motion.matches || !shell) { window.scrollTo({ top: targetTop, behavior: 'instant' }); return; }
-    const box = shell.getBoundingClientRect();
-
-    // Forward: the current page lifts and folds away, uncovering the next one put in place beneath it.
-    // Back: the previous page is lifted where it will rest, folds back flat over the current one, then the deck rests on it.
-    const placed = direction > 0 ? box : new DOMRect(box.x, box.y - (targetTop - y), box.width, box.height);
-    // Lift first and move nothing: the leaf shows exactly the page it replaces. Only once it has been drawn does the
-    // deck switch to the next sheet beneath it and the fold start, so the next page never flashes before the turn.
-    const leaf = turnLeaf(shell, placed, direction);
-    // The chrome (masthead tone, current chapter) follows the page the reader sees, not the scroll position the deck
-    // jumped to: forward, once the new page is half uncovered; back, once the old page lies flat.
-    root.classList.add(TURNING);
-    const present = () => {
-      if (!root.classList.contains(TURNING)) return;
-      root.classList.remove(TURNING);
-      root.classList.add(RETONING);
-      window.dispatchEvent(new Event(PRESENT));
-      // navigation.ts applies the tone on the next frame; keep transitions off until it has been painted.
-      requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove(RETONING))));
-    };
+    // Forward the shown page is lifted; back, the previous one, from where it rests on the stage (same place).
+    const lifted = direction > 0 ? from : target;
+    const leaf = motion.matches ? null : turnLeaf(lifted, direction);
+    if (!leaf) { showSheet(target); return; }
+    lifted.setAttribute(LIFTED, '');
+    // Forward, the next sheet goes on stage beneath the leaf now; back, the shown sheet stays beneath until the old
+    // page lies flat over it. The chrome follows what the reader sees: forward once the new page is half uncovered.
+    if (direction > 0) showSheet(target, false);
     let half = 0;
     const { animation } = leaf;
     const start = () => {
       if (running?.animation !== animation) return;
-      if (direction > 0) window.scrollTo({ top: targetTop, behavior: 'instant' });
       leaf.play();
-      if (direction > 0) half = window.setTimeout(present, TURN_MS / 2);
+      if (direction > 0) half = window.setTimeout(presentSheet, TURN_MS / 2);
     };
-    requestAnimationFrame(() => requestAnimationFrame(start)); // the second frame begins after the leaf was presented
+    requestAnimationFrame(() => requestAnimationFrame(start)); // the leaf is on screen, unmoved, before it moves
     animation.addEventListener('finish', leaf.finish);
     const done = () => {
       if (running?.animation !== animation) return;
       running = null;
       window.clearTimeout(half);
-      leaf.put();
-      window.scrollTo({ top: targetTop, behavior: 'instant' });
-      present();
+      if (direction > 0) presentSheet(); else showSheet(target);
+      lifted.removeAttribute(LIFTED);
+      leaf.rest();
     };
     running = { animation, done };
     animation.finished.then(done, done);
@@ -100,8 +71,7 @@ export function initializeSheetPager(signal: AbortSignal) {
     }
     return false;
   };
-  const active = () => isDeck() && !isScrollLocked() && !root.classList.contains('is-anchor-scrolling');
-
+  const active = () => isDeck() && !isScrollLocked();
   let gestureEnd = 0;
   window.addEventListener('wheel', event => {
     if (!active() || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.deltaY === 0) return;
@@ -138,19 +108,26 @@ export function initializeSheetPager(signal: AbortSignal) {
     turn(direction);
   }, { passive: false, signal });
 
-  // Wherever the page ends up by other means it comes to rest on one sheet: the one holding focus after Tab, the
-  // current one after a resize.
-  const realign = (slide: HTMLElement | null) => {
-    if (!slide || !active() || running) return;
-    if (Math.abs(slide.getBoundingClientRect().top - masthead()) > EDGE) rest(slide);
-  };
-  document.addEventListener('focusin', event => {
-    const slide = event.target instanceof Element ? event.target.closest<HTMLElement>('.slide') : null;
-    requestAnimationFrame(() => realign(slide));
+  // Any part of the page can ask for the sheet holding an element (deck.ts: SHOW).
+  window.addEventListener(SHOW, event => {
+    const sheet = isDeck() && event instanceof CustomEvent && event.detail instanceof Element ? sheetOf(event.detail) : null;
+    if (sheet && sheet !== shownSheet()) { running?.done(); showSheet(sheet); }
   }, { signal });
-  window.addEventListener('resize', () => realign(current()), { signal });
+  // Crossing between deck and flow on a resize keeps the reader's sheet (a view switch does the same, choices.ts).
+  const follow = () => {
+    // Each sheet becomes a leaf once, on entering the stage (page-leaf.ts); the first entry is before the first turn.
+    if (isDeck()) sheets().forEach(leafOf);
+    const staged = document.querySelector<HTMLElement>('.slide[data-deck]');
+    if (isDeck() && !staged) showSheet(sheets().find(sheet => sheet.getBoundingClientRect().bottom > innerHeight / 3) ?? sheets()[0]);
+    else if (!isDeck() && staged) { running?.done(); leaveDeck(); staged.scrollIntoView({ block: 'start', behavior: 'instant' }); }
+  };
+  follow();
+  document.documentElement.setAttribute(STAGE_ATTRIBUTE, ''); // already set before first paint (preferences.ts)
+  window.addEventListener('resize', follow, { signal });
+  signal.addEventListener('abort', () => document.documentElement.removeAttribute(STAGE_ATTRIBUTE), { once: true });
   // Sample the fold for this screen while idle, so the first turn starts as fast as the rest.
-  const warm = () => { const shell = current()?.querySelector<HTMLElement>(':scope > .shell'); if (!isDeck() || !shell) return; const { width, height } = shell.getBoundingClientRect(); foldKeyframes(width, height); };
+  const warm = () => { const sheet = shownSheet(); const shell = sheet && leafOf(sheet)?.shell; if (!isDeck() || !shell) return; const { width, height } = shell.getBoundingClientRect(); foldKeyframes(width, height); };
   if ('requestIdleCallback' in window) window.requestIdleCallback(warm); // elsewhere the first turn samples it (~4 ms)
   signal.addEventListener('abort', () => running?.animation.finish(), { once: true });
 }
+

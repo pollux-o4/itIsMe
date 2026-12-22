@@ -54,10 +54,15 @@ export function choosePreference<V extends string>(preference: Preference<V>, va
   else applyPreference(preference);
 }
 
+/** On <html> when script runs: a deck is staged (slides.css, deck.ts). Set before first paint, so a deck never shows
+ *  its sheets in flow for a frame; without script the sheets simply follow one another. */
+export const STAGE_ATTRIBUTE = 'data-stage';
+
 /**
  * The <head> script that applies every preference before first paint. Built from the functions above, so the
  * restore and the menu cannot drift apart.
  */
 export const restoreScript = () =>
   `(()=>{const storedChoice=${storedChoice.toString()};const resolvedValue=${resolvedValue.toString()};` +
-  `const applyPreference=${applyPreference.toString()};${JSON.stringify(PREFERENCES)}.forEach(applyPreference)})()`;
+  `const applyPreference=${applyPreference.toString()};${JSON.stringify(PREFERENCES)}.forEach(applyPreference);` +
+  `document.documentElement.setAttribute(${JSON.stringify(STAGE_ATTRIBUTE)},'')})()`;

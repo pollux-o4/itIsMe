@@ -30,8 +30,9 @@ export function createChapterMap(sections: HTMLElement[]) {
 
   return {
     invalidate() { dirty = true; },
-    /** toneLine: how far below the top the masthead takes its tone from (what shows behind or right under it). */
-    locate(y: number, readingEdge: number, toneLine = 32) {
+    /** The masthead takes its tone from what shows behind its glass, 32px below the top. */
+    locate(y: number, readingEdge: number) {
+      const toneLine = 32;
       if (dirty) measure();
       const active = Math.max(0, lastAtOrAbove(y + readingEdge));
       const under = lastAtOrAbove(y + toneLine);

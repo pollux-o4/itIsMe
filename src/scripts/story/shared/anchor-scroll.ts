@@ -1,7 +1,7 @@
 import { reducedMotion } from './media';
 import { cssDuration, cssEasing } from './motion';
 import { SCROLL_KEYS } from './scroll-lock';
-import { isDeck } from './deck';
+import { isDeck, sheetOf, showSheet } from './deck';
 
 // Escape also ends a pending anchor scroll.
 const STOP_KEYS = new Set([...SCROLL_KEYS, 'Escape']);
@@ -23,7 +23,7 @@ export function createAnchorScroller(signal: AbortSignal) {
     return Math.min(max, Math.max(0, window.scrollY + target.getBoundingClientRect().top - padding));
   };
   const jump = (top: number) => window.scrollTo({ top, behavior: 'instant' });
-  const pin = () => { if (destination && !frame) jump(topOf(destination)); };
+  const pin = () => { if (destination && !frame && !isDeck()) jump(topOf(destination)); };
 
   function stop() {
     destination = null;
@@ -34,9 +34,11 @@ export function createAnchorScroller(signal: AbortSignal) {
 
   function go(target: HTMLElement, animate = true) {
     stop();
+    // A deck is a stage, not a scroll: the target's sheet goes on stage at once (deck.ts).
+    const sheet = isDeck() ? sheetOf(target) : null;
+    if (sheet) return showSheet(sheet);
     destination = target;
-    // A deck lands on the sheet at once: gliding through every sheet in between would read as the page shaking.
-    const duration = animate && !motion.matches && !isDeck() ? cssDuration('--scroll-duration') : 0;
+    const duration = animate && !motion.matches ? cssDuration('--scroll-duration') : 0;
     if (!duration) return pin();
     const ease = cssEasing('--ease-in-out');
     root.classList.add('is-anchor-scrolling');

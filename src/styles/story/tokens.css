@@ -104,4 +104,4 @@
   color-scheme: dark;
 }
 /* In the dark theme, night chapters go a step deeper so they still mark their place in the story. */
-:root[data-theme="dark"] .story-body .is-night { --paper: #0b0a09; --paper-deep: #151412; }
+:root[data-theme="dark"] .story-body :is(.is-night, .masthead.on-night) { --paper: #0b0a09; --paper-deep: #151412; }

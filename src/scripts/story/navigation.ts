@@ -3,7 +3,7 @@ import { reducedMotion } from './shared/media';
 import { createAnchorScroller } from './shared/anchor-scroll';
 import { isScrollLocked } from './shared/scroll-lock';
 import { createSelection } from './shared/selection';
-import { isDeck, PRESENT, TURNING } from './shared/deck';
+import { isDeck, PRESENT, presentedSheet, sheets } from './shared/deck';
 
 export function initializeNavigation(signal: AbortSignal) {
   const navLinks = [...document.querySelectorAll<HTMLAnchorElement>('.story-nav a')];
@@ -23,18 +23,27 @@ export function initializeNavigation(signal: AbortSignal) {
   // Viewport reads are lazy: reading innerHeight during init forces the first layout synchronously.
   let readingEdge: number | undefined;
 
-  function updateLocation() {
-    frame = 0;
-    if (document.documentElement.classList.contains(TURNING)) return; // the page shown is still the old one (sheet-pager.ts)
+  /** Where the reader is: in a deck, the sheet shown (deck.ts); in flow, the scroll position. */
+  function where() {
+    if (isDeck()) {
+      const sheet = presentedSheet();
+      const all = sheets();
+      const chapter = sheet?.closest<HTMLElement>('[data-chapter]') ?? undefined;
+      return { active: chapter, beneath: chapter, progress: all.length > 1 && sheet ? all.indexOf(sheet) / (all.length - 1) : 0, scrolled: Boolean(sheet && all.indexOf(sheet) > 0) };
+    }
     const y = window.scrollY;
     readingEdge ??= Math.max(140, window.innerHeight * 0.25);
-    // Flow content scrolls behind the glass masthead, so it takes the tone of what is behind it; a deck sheet rests
-    // right under it with nothing behind, so it takes the tone of the sheet shown.
-    const state = chapters.locate(y, readingEdge, isDeck() ? (masthead?.offsetHeight ?? 0) + 1 : 32);
     lastY ??= y;
+    // Flow content scrolls behind the glass masthead, so it takes the tone of what is behind it.
+    return { ...chapters.locate(y, readingEdge), scrolled: y > 24 };
+  }
+
+  function updateLocation() {
+    frame = 0;
+    const state = where();
     if (progress) progress.style.transform = `scaleX(${state.progress})`;
     masthead?.classList.toggle('on-night', Boolean(state.beneath?.classList.contains('is-night')));
-    masthead?.classList.toggle('is-scrolled', y > 24);
+    masthead?.classList.toggle('is-scrolled', state.scrolled);
     const id = state.active?.id ?? '';
     if (!current.select(id)) return;
     const link = current.get(id);

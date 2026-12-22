@@ -1,9 +1,11 @@
 import { foldAt, foldReach, type FoldFrame } from './shared/page-fold';
 
-// A page lifted off the deck as a leaf that folds (DECK--page-turn.feature, DECK-002): the page in a box clipped along the fold, its back in
-// another, and three shadows, each animated by compositor keyframes sampled from page-fold.ts. Only transforms and
-// opacity move, so no frame repaints or lays out. Callers pass the page's box, read before any DOM write, so lifting
-// never forces a layout.
+// Every sheet on stage is a leaf that can fold (DECK--page-turn.feature, DECK-002): its page sits in a box clipped
+// along the fold, its back in another, with three shadows, each animated by compositor keyframes sampled from
+// page-fold.ts. Only transforms and opacity move, so no frame repaints or lays out.
+// The leaf is built around a sheet once, when the deck first stages it, and never moved again: moving a page in the
+// document would restart its CSS animations (a title would vanish and arrive again as the page lifts). Outside the
+// stage the wrappers take no box (slides.css), so flow and print lay the page out as if they were not there.
 
 export const TURN_MS = 620;
 const FRAMES = 64; // samples per turn: the compositor's blend between them drifts the spine by under 1px
@@ -34,34 +36,42 @@ export function foldKeyframes(width: number, height: number) {
 }
 
 const div = (cls: string, ...kids: Element[]) => { const e = document.createElement('div'); e.className = cls; e.append(...kids); return e; };
+const built = new WeakMap<HTMLElement, { parts: Record<Part, HTMLElement>; shell: HTMLElement }>();
 
-/** Fold `shell` (at `box` on screen) away (1) or back flat (-1). The leaf sits in the page's own slide, so it keeps its
- *  chapter's paper and ink; `put` returns the page to the deck. */
-export function turnLeaf(shell: HTMLElement, box: DOMRect, direction: 1 | -1) {
-  // Whole pixels, where layout painted the page: a fractional origin re-samples every glyph and edge by a fraction of a
-  // pixel, and the page visibly jolts as it is lifted and as it lands.
-  const top = Math.round(box.top), left = Math.round(box.left), { width, height } = box;
-  const slide = shell.parentElement!;
+/** Builds the leaf around a sheet's page, once. */
+export function leafOf(slide: HTMLElement) {
+  let found = built.get(slide);
+  if (found) return found;
+  const shell = slide.querySelector<HTMLElement>(':scope > .shell');
+  if (!shell) return null;
   const crease = div('leaf-crease'), cast = div('leaf-cast'), under = div('leaf-under');
   const verso = div('leaf-verso', crease);
   const frontUnclip = div('leaf-unclip'), backUnclip = div('leaf-unclip', verso);
   const front = div('leaf-clip', frontUnclip), back = div('leaf-clip', backUnclip);
   const leaf = div('leaf', div('leaf-shade', under), front, back);
-  leaf.setAttribute('aria-hidden', 'true');
-  leaf.style.cssText = `top:${top}px;left:${left}px;width:${width}px;height:${height}px;--leaf-w:${width}px;--leaf-h:${height}px;`
-    + `--leaf-reach:${foldReach(width, height)}px`;
+  slide.prepend(leaf);
   frontUnclip.append(shell, cast);
-  slide.append(leaf);
+  found = { parts: { leaf, front, frontUnclip, back, backUnclip, verso, crease, cast, under }, shell };
+  built.set(slide, found);
+  return found;
+}
 
-  const parts: Record<Part, HTMLElement> = { leaf, front, frontUnclip, back, backUnclip, verso, crease, cast, under };
+/** Folds a staged sheet's page away (1) or back flat (-1). Created paused: `play` once the frame that shows it is drawn. */
+export function turnLeaf(slide: HTMLElement, direction: 1 | -1) {
+  const found = leafOf(slide);
+  if (!found) return null;
+  const { parts, shell } = found;
+  const { width, height } = shell.getBoundingClientRect(); // read before any write: turning never forces a layout
+  parts.leaf.style.cssText = `--leaf-w:${width}px;--leaf-h:${height}px;--leaf-reach:${foldReach(width, height)}px`;
+  parts.leaf.classList.add('is-turning');
   const keys = foldKeyframes(width, height);
-  const timing: KeyframeAnimationOptions = { duration: TURN_MS, easing: 'linear', direction: direction > 0 ? 'normal' : 'reverse' };
-  // Created paused: the leaf first shows exactly the page it replaces, and starts moving only once drawn (play).
+  const timing: KeyframeAnimationOptions = { duration: TURN_MS, easing: 'linear', direction: direction > 0 ? 'normal' : 'reverse', fill: 'both' };
   const animations = (Object.keys(PICK) as Part[]).map(part => { const a = parts[part].animate(keys[part], timing); a.pause(); return a; });
   return {
     animation: animations[0],
     play: () => animations.forEach(a => a.play()),
     finish: () => animations.forEach(a => a.finish()),
-    put: () => { slide.prepend(shell); leaf.remove(); },
+    /** Back at rest: no transform left on any part, the back and shadows hidden again. */
+    rest: () => { animations.forEach(a => a.cancel()); parts.leaf.classList.remove('is-turning'); },
   };
 }

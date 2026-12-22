@@ -69,8 +69,12 @@ test('each contents click lands on its chapter the first time, and a reload star
   // Where a click lands, not how it travels (the gradual test above covers motion): instant motion keeps this off the clock.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
-  const landing = (id: string) => page.locator(id).evaluate(el =>
-    Math.abs(Math.round(el.getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop))));
+  // In a deck the chapter lands as its first sheet on stage (0 when it does); in flow, at the scroll padding.
+  const landing = (id: string) => page.locator(id).evaluate(el => {
+    const staged = document.querySelector('html[data-stage] .slide[data-deck]');
+    if (staged && getComputedStyle(document.documentElement).getPropertyValue('--sheet-paged').trim() === '1') return staged === el.querySelector('.slide') ? 0 : 999;
+    return Math.abs(Math.round(el.getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)));
+  });
   for (const id of ['#engine', '#nutrition', '#archive', '#agriculture']) {
     // The masthead hides while reading down; a short scroll up brings the contents back, as a reader would.
     await page.evaluate(() => window.scrollBy({ top: -200, behavior: 'instant' }));

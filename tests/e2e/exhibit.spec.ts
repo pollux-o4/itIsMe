@@ -1,3 +1,4 @@
+import { bring } from './layout/deck';
 import { expect, test } from '@playwright/test';
 import { CANVAS, CHROME } from '../../src/lib/sheet';
 
@@ -58,6 +59,7 @@ test('in the viewer, numbers sit on the mat beside the picture', async ({ page }
   await page.goto('./');
   const frames = page.locator('.evidence .exhibit:has(.exhibit-mark)');
   for (let i = 0; i < await frames.count(); i++) {
+    await bring(frames.nth(i));
     await frames.nth(i).locator('.exhibit-zoom').click();
     await expect(page.locator('.viewer[open]')).toBeVisible();
     await page.waitForTimeout(600);

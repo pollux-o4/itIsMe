@@ -25,7 +25,7 @@ Feature: Turning 16:9 sheets like paper
   Scenario: A turn stays inside the 120 fps budget
     When a page turns
     Then only transform and opacity animate
-    And lifting the page into a leaf keeps it on its pixels and flat, so it neither shifts nor blurs as a turn starts
+    And lifting the page into a leaf keeps it in place, on its pixels and flat, so it neither shifts, blurs nor replays its animations
     And starting the turn reads layout before any DOM write
 
   # DECK-004
@@ -56,3 +56,10 @@ Feature: Turning 16:9 sheets like paper
     Then the details cover the sheet within its 16:9 canvas
     And the sheet does not scroll and the document keeps its length
     And the next wheel gesture turns the page
+
+  # DECK-009
+  Scenario: The deck is a stage, so nothing ever scrolls
+    Given the 16:9 view
+    When the reader turns pages with keys, the wheel or contents links
+    Then the document never scrolls and is exactly one screen tall
+    And exactly one sheet is on stage, the rest are hidden in the same place

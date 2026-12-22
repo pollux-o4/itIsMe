@@ -1,3 +1,4 @@
+import { bring } from './layout/deck';
 import { expect, test } from '@playwright/test';
 
 declare global {
@@ -28,11 +29,13 @@ test('chapters, disclosures and keyboard focus survive native navigation', async
   await expect(page.locator('#agriculture')).toBeFocused();
   await expect(page.locator('.story-nav [aria-current]')).toHaveAttribute('href', '#agriculture');
   await expect.poll(() => page.locator('#agriculture').evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+  await bring(page.locator('[data-split]'));
   await page.getByRole('button', { name: '날짜순으로 나누기' }).click();
   await expect(page.getByRole('button', { name: '날짜순으로 나누기' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '무작위로 섞기' }).press('Enter');
   await expect(page.getByRole('button', { name: '무작위로 섞기' })).toHaveAttribute('aria-pressed', 'true');
   const details = page.locator('#agriculture-evidence');
+  await bring(details);
   await details.locator('summary').press('Enter');
   await expect(details).toHaveAttribute('open', '');
   await details.locator('summary').press('Enter');
@@ -45,6 +48,7 @@ test('chapters, disclosures and keyboard focus survive native navigation', async
   await page.goto('./notes/');
   await expect(page.getByRole('heading', { name: '개발 노트' })).toBeVisible();
   await page.goBack();
+  await bring(page.locator('[data-copy-email]'));
   await expect(page.getByRole('button', { name: '이메일 복사' })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -90,10 +94,12 @@ test('same-hash chapter links reopen collapsed destinations', async ({ page }) =
 
 test('printing prepares every original and restores responsive images', async ({ page }) => {
   await page.goto('./');
+  await bring(page.locator('#nutrition-evidence'));
   await page.locator('#nutrition-evidence > summary').press('Enter');
   const before = await page.locator('[data-disclosure]').evaluateAll(elements => elements.map(el => (el as HTMLDetailsElement).open));
   const image = page.locator('.hero-portrait img');
   const srcset = await image.getAttribute('srcset');
+  await bring(page.locator('[data-print]'));
   await page.getByRole('button', { name: 'PDF로 저장' }).click();
   await expect.poll(() => page.evaluate(() => window.printSnapshots)).toEqual([{ ready: true, originals: true }]);
   expect(await page.locator('[data-disclosure]').evaluateAll(elements => elements.map(el => (el as HTMLDetailsElement).open))).toEqual(before);
@@ -105,6 +111,7 @@ test('failed print images report an actionable error and allow retry', async ({ 
   await page.goto('./');
   const originalURL = new URL((await page.locator('.evidence-picture img').first().getAttribute('data-print-src'))!, page.url()).href;
   await page.route(originalURL, route => route.abort());
+  await bring(page.locator('[data-print]'));
   await page.getByRole('button', { name: 'PDF로 저장' }).click();
   await expect(page.locator('[data-print-status]')).toContainText('다시 시도');
   await expect(page.getByRole('button', { name: 'PDF로 저장' })).toBeEnabled();
@@ -117,6 +124,7 @@ test('failed print images report an actionable error and allow retry', async ({ 
 test('print timeout and page departure cancel pending preparation', async ({ page }) => {
   await page.clock.install();
   await page.goto('./');
+  await bring(page.locator('[data-print]'));
   const originalURL = new URL((await page.locator('.evidence-picture img').first().getAttribute('data-print-src'))!, page.url()).href;
   await page.route(originalURL, () => {});
   await page.getByRole('button', { name: 'PDF로 저장' }).click();
@@ -127,12 +135,14 @@ test('print timeout and page departure cancel pending preparation', async ({ pag
   await page.goto('./notes/');
   await page.unrouteAll({ behavior: 'ignoreErrors' });
   await page.goBack();
+  await bring(page.locator('[data-print]'));
   await expect(page.getByRole('button', { name: 'PDF로 저장' })).toBeEnabled();
   expect(await page.evaluate(() => window.printSnapshots)).toEqual([]);
 });
 
 test('a nonblocking print dialog keeps the print state until afterprint', async ({ page }) => {
   await page.goto('./');
+  await bring(page.locator('[data-print]'));
   await page.evaluate(() => { window.print = () => window.dispatchEvent(new Event('beforeprint')); });
   await page.getByRole('button', { name: 'PDF로 저장' }).click();
   await expect(page.getByRole('button', { name: 'PDF로 저장' })).toBeEnabled();
@@ -144,6 +154,7 @@ test('a nonblocking print dialog keeps the print state until afterprint', async 
 
 test('a rejected native print call restores the page for retry', async ({ page }) => {
   await page.goto('./');
+  await bring(page.locator('[data-print]'));
   await page.evaluate(() => { window.print = () => { throw new Error('Printing unavailable'); }; });
   await page.getByRole('button', { name: 'PDF로 저장' }).click();
   await expect(page.locator('[data-print-status]')).toContainText('다시 시도');
@@ -155,6 +166,7 @@ test('a rejected native print call restores the page for retry', async ({ page }
 test('Chromium renders a complete print artifact and restores the screen', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-1440', 'PDF rendering is provided by Chromium.');
   await page.goto('./');
+  await bring(page.locator('[data-print]'));
   await page.evaluate(() => { window.print = () => window.dispatchEvent(new Event('beforeprint')); });
   await page.getByRole('button', { name: 'PDF로 저장' }).click();
   await expect(page.getByRole('button', { name: 'PDF로 저장' })).toBeEnabled();
@@ -171,6 +183,7 @@ test('desktop preview follows pointer and keyboard without covering the question
   test.skip(page.viewportSize()!.width < 1100, 'Preview is replaced by inline images on smaller screens.');
   await page.goto('./');
   const questions = page.locator('.question');
+  await bring(questions.nth(1));
   await questions.nth(1).hover();
   const destination = await questions.nth(1).getAttribute('data-preview-target');
   await expect(page.locator('[data-preview][data-active]')).toHaveAttribute('data-preview', destination!);
