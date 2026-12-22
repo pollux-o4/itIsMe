@@ -24,7 +24,7 @@ Feature: Turning 16:9 sheets like paper
   # DECK-003
   Scenario: A turn stays inside the 120 fps budget
     When a page turns
-    Then only transform and opacity animate
+    Then only transform and opacity animate, and the clip of the flat page, which itself never moves
     And lifting the page into a leaf keeps it in place, on its pixels and flat, so it neither shifts, blurs nor replays its animations
     And starting the turn reads layout before any DOM write
 

@@ -1,6 +1,7 @@
 // The geometry of a page turned by its bottom outer corner about a spine on its left edge, as CSS transforms.
-// No DOM here: page-leaf.ts samples these into compositor keyframes. Each layer gets one simple transform (a flat fold
-// matrix, a turn about the fold), so the compositor's blend between samples stays exact.
+// No DOM here: page-leaf.ts samples these into keyframes. The flat page is only clipped along the fold, never
+// transformed: on a fractional device scale (125%) a transformed layer is resampled, so its text would blur the moment a
+// turn starts and sharpen as it lands, which reads as a jolt. Only the back and the shadows, which carry no text, move.
 //
 // The corner swings over in a shallow arc; the fold is the line the paper bends along, halfway between where the corner
 // was and where it is. The part on the spine side stays a page (clipped along the fold); the part past the fold is
@@ -28,7 +29,8 @@ const box = (m: M2, x: number, y: number, w: number, h: number) => mul(m, [w / 1
 
 export interface FoldFrame {
   opacity: number; // the turned page fades as it settles past the spine, where no page lies beneath it
-  front: string; unclip: string; // the spine side of the fold, still the page
+  front: string; // the spine side of the fold, still the page: a clip-path, so the page itself never moves or resamples
+  unclip: string; // undoes the back's fold box, so the folded part is drawn from page coordinates
   back: string; verso: string; // the folded part, standing up about the fold and showing the page's back
   crease: string; creaseOpacity: number; // shade and highlight along the bend, on the back
   cast: string; castOpacity: number; // the folded part's shadow on the rest of its page
@@ -82,7 +84,8 @@ export function foldAt(t: number, W: number, H: number): FoldFrame {
     // The leaf is clipped at the spine (slides.css), so the page sweeps out of sight by itself; the fade only hides the
     // last two frames, where a semi-transparent sliver would read as a grey ghost on the spine.
     opacity: round(Math.min(1, (1 - t) / 0.03), 1e3),
-    front: fold, unclip: css2(inv(clip)),
+    front: `polygon(${[[0, 0], [L, 0], [L, L], [0, L]].map(([x, y]) => `${clip[0] * x + clip[2] * y + clip[4]}px ${clip[1] * x + clip[3] * y + clip[5]}px`).join(',')})`,
+    unclip: css2(inv(clip)),
     back: `${eye(W, H)} ${fold} translateX(${L}px) rotateY(${round((air * 180) / Math.PI, 1e3)}deg) translateX(${-L}px)`, verso: css2(back),
     crease: css2(mul(inv(back), box(frame, -cw, -D, cw, 2 * D))), creaseOpacity: round(0.35 + 0.65 * lift, 1e3),
     cast: css2(mul(tr(4 + 10 * sh, 6 + 14 * sh), back)), castOpacity: round(0.9 * sh, 1e3),

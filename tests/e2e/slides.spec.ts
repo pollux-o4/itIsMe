@@ -119,8 +119,9 @@ test('DECK-002 lifting a page into a leaf keeps it in place, pixel-aligned and f
   for (const transform of result.flat) expect(transform).not.toContain('matrix3d');
 });
 
-// 120 fps: a turn animates only what the GPU composites (transform, opacity), so no frame repaints the page.
-test('DECK-003 a page turn animates only composited properties', async ({ page }) => {
+// 120 fps: a turn animates only transform and opacity, plus the clip of the flat page, which is never transformed so its
+// text stays on its pixels (a transformed page is resampled on a 125% screen and blurs as a turn starts).
+test('DECK-003 a page turn animates only composited properties and the flat page\'s clip', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize(FULL);
   await page.goto('./');
@@ -133,7 +134,7 @@ test('DECK-003 a page turn animates only composited properties', async ({ page }
         Object.keys(frame).filter(key => !['offset', 'computedOffset', 'easing', 'composite'].includes(key)))))];
   });
   expect(props.length).toBeGreaterThan(0);
-  for (const prop of props) expect(['transform', 'opacity']).toContain(prop);
+  for (const prop of props) expect(['transform', 'opacity', 'clipPath']).toContain(prop);
 });
 
 // The masthead tone follows the page shown: while the light page still covers the screen it stays light.

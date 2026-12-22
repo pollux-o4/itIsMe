@@ -76,7 +76,7 @@
   html[data-stage] .leaf-shade { display: block; position: absolute; inset: 0; overflow: clip; pointer-events: none; }
   html[data-stage] .leaf-cast { display: block; }
   html[data-stage] .leaf:not(.is-turning) > :is(.leaf-shade, .leaf-clip + .leaf-clip) { visibility: hidden; }
-  html[data-stage] .leaf.is-turning :is(.leaf-clip, .leaf-unclip, .leaf-verso, .leaf-under, .leaf-crease, .leaf-cast) { will-change: transform, opacity; }
+  html[data-stage] .leaf.is-turning :is(.leaf-clip + .leaf-clip, .leaf-clip + .leaf-clip > .leaf-unclip, .leaf-verso, .leaf-under, .leaf-crease, .leaf-cast) { will-change: transform, opacity; }
   .leaf-under, .leaf-crease, .leaf-cast { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; pointer-events: none; }
   /* The leaf's shadow on the page it uncovers, darkest along the fold. */
   .leaf-under { width: 100px; height: 100px; background: linear-gradient(to right, rgb(0 0 0 / 0.36), rgb(0 0 0 / 0.12) 30%, transparent); }

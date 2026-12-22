@@ -42,12 +42,17 @@ describe('DECK-002 page-fold properties', () => {
       }
     }));
   });
-  // The page inside the clip box stays exactly in place: under 0.01px of drift (it was 0.4px with 4-decimal rounding).
-  it('DECK-002: front * unclip is identity, so the page never drifts in its clip box', () => {
-    fc.assert(fc.property(arbT, arbW, arbH, (t, W, H) => {
-      const { front, unclip } = foldAt(t, W, H);
-      const p = mul(parseMatrix(front), parseMatrix(unclip));
-      [1, 0, 0, 1, 0, 0].forEach((id, i) => expect(Math.abs(p[i] - id)).toBeLessThanOrEqual(i < 4 ? 1e-5 : 0.01));
+  // The flat page is never transformed, only clipped along the fold: it keeps the spine and loses the lifted corner.
+  it('DECK-002: the front clip keeps the spine side of the fold and drops the corner', () => {
+    const inside = (poly: number[][], [x, y]: number[]) => poly.every(([ax, ay], i) => {
+      const [bx, by] = poly[(i + 1) % poly.length];
+      return (bx - ax) * (y - ay) - (by - ay) * (x - ax) >= 0;
+    });
+    fc.assert(fc.property(fc.double({ min: 0.02, max: 0.9, noNaN: true }), arbW, arbH, (t, W, H) => {
+      const poly = [...foldAt(t, W, H).front.matchAll(/(-?[\d.e-]+)px (-?[\d.e-]+)px/g)].map(m => [Number(m[1]), Number(m[2])]);
+      expect(poly).toHaveLength(4);
+      expect(inside(poly, [1, H / 2])).toBe(true);
+      expect(inside(poly, [W - 0.5, H - 0.5])).toBe(false);
     }));
   });
   it('DECK-002: foldReach(W,H) >= 2*Math.hypot(W,H)', () => {

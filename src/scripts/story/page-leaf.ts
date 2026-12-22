@@ -1,7 +1,7 @@
 import { foldAt, foldReach, type FoldFrame } from './shared/page-fold';
 
-// Every sheet on stage is a leaf that can fold (DECK--page-turn.feature, DECK-002): its page sits in a box clipped
-// along the fold, its back in another, with three shadows, each animated by compositor keyframes sampled from
+// Every sheet on stage is a leaf that can fold (DECK--page-turn.feature, DECK-002): its page is clipped along the fold
+// in place, its back sits in a box clipped along it, with three shadows, each animated by compositor keyframes sampled from
 // page-fold.ts. Only transforms and opacity move, so no frame repaints or lays out.
 // The leaf is built around a sheet once, when the deck first stages it, and never moved again: moving a page in the
 // document would restart its CSS animations (a title would vanish and arrive again as the page lifts). Outside the
@@ -11,10 +11,10 @@ export const TURN_MS = 620;
 const FRAMES = 64; // samples per turn: the compositor's blend between them drifts the spine by under 1px
 const smooth = (u: number) => u * u * (3 - 2 * u); // the corner starts slowly as it peels and settles as it lands
 
-type Part = 'leaf' | 'front' | 'frontUnclip' | 'back' | 'backUnclip' | 'verso' | 'crease' | 'cast' | 'under';
+type Part = 'leaf' | 'front' | 'back' | 'backUnclip' | 'verso' | 'crease' | 'cast' | 'under';
 const PICK: Record<Part, (f: FoldFrame) => Keyframe> = {
   leaf: f => ({ opacity: f.opacity }),
-  front: f => ({ transform: f.front }), frontUnclip: f => ({ transform: f.unclip }),
+  front: f => ({ clipPath: f.front }),
   back: f => ({ transform: f.back }), backUnclip: f => ({ transform: f.unclip }),
   verso: f => ({ transform: f.verso }),
   crease: f => ({ transform: f.crease, opacity: f.creaseOpacity }),
@@ -51,7 +51,7 @@ export function leafOf(slide: HTMLElement) {
   const leaf = div('leaf', div('leaf-shade', under), front, back);
   slide.prepend(leaf);
   frontUnclip.append(shell, cast);
-  found = { parts: { leaf, front, frontUnclip, back, backUnclip, verso, crease, cast, under }, shell };
+  found = { parts: { leaf, front, back, backUnclip, verso, crease, cast, under }, shell };
   built.set(slide, found);
   return found;
 }
