@@ -239,14 +239,8 @@
 .evidence-picture { grid-column: 5 / -1; min-width: 0; }
 
 .exhibit-frame {
-  /*
-    A picture is read after its claim, so its text stays under body copy: the largest
-    text renders at most --picture-max, unless that would push the smallest text under
-    --picture-min, where legibility wins. Unmeasured slide exports keep the 0.6 zoom.
-  */
-  --picture-max: 15;
-  --picture-min: 10.5;
-  --frame-cap: calc(var(--source-width) * max(var(--picture-max) / var(--text-max, 25), var(--picture-min) / var(--text-min, 1000)) * 1px);
+  /* How large the picture may be drawn before its text outranks the text around it (lib/layout-sizes.ts). */
+  --frame-cap: var(--cap-flow);
   max-width: var(--frame-cap);
   position: relative;
   border: 1px solid var(--line);
@@ -462,7 +456,7 @@ summary:hover strong { color: var(--signal-ink); }
   so the numbered marks stay on target) and the claim rides along beside it.
 */
 @media print, (min-width: 1100px), (--sheet) {
-  .exhibit-frame { max-width: min(var(--frame-cap), calc((var(--screen-room) - 2 * var(--tile-pad)) * var(--ratio))); }
+  .exhibit-frame { max-width: min(var(--frame-cap), calc(var(--picture-room, var(--screen-room) - 2 * var(--tile-pad)) * var(--ratio))); }
   /*
     One reading path: claim, then its numbered keys, in the left column; the picture
     beside them carries only the matching numbers. The eye moves sideways, never back up.

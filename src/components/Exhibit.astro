@@ -1,6 +1,6 @@
 ---
 import PortfolioImage from './PortfolioImage.astro';
-import { FRAME_PAD, SHELL, columns } from '../lib/layout-sizes';
+import { FRAME_PAD, SHELL, WHEN_SHEET, columns, onSheet, pictureCap } from '../lib/layout-sizes';
 import type { Project } from '../lib/portfolio-schema';
 import { BADGE_PX, badgeSides, edgeGaps } from '../lib/mark-badges';
 type Figure = NonNullable<Project['evidence'][number]['figure']>;
@@ -19,13 +19,15 @@ const frameVars = Object.entries({
   'aspect-ratio': `${f.width}/${f.height}`,
   '--ratio': (f.width / f.height).toFixed(4),
   '--source-width': f.width,
-  '--text-max': f.textMax,
-  '--text-min': f.textMin,
-}).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}:${value}`).join(';');
+  '--cap-flow': `${pictureCap(f, 'flow').toFixed(1)}px`,
+  '--cap-sheet': `${pictureCap(f, 'sheet').toFixed(1)}px`,
+}).map(([key, value]) => `${key}:${value}`).join(';');
 // Mirrors the frame's CSS width: legible-text cap, stage width, and the viewport-height cap.
-const legible = `${f.width * Math.max(15 / (f.textMax ?? 25), 10.5 / (f.textMin ?? 1000))}px`;
+const legible = `${pictureCap(f, 'flow')}px`;
 const stage = `(${SHELL} - 2 * ${FRAME_PAD})`;
-const sizes = `(max-width: 1099px) min(${legible}, calc(${stage})), min(${legible}, calc(${columns(2, 3, stage)}), calc((100svh - 212px - 2 * ${FRAME_PAD}) * ${f.width / f.height}))`;
+// On a sheet: its text cap, its column (8 of 12) and the height left to it (slides.css: --picture-room).
+const sheetWidth = Math.min(pictureCap(f, 'sheet'), 982, 680 * ratio);
+const sizes = `${WHEN_SHEET} ${onSheet(sheetWidth)}, (max-width: 1099px) min(${legible}, calc(${stage})), min(${legible}, calc(${columns(2, 3, stage)}), calc((100svh - 212px - 2 * ${FRAME_PAD}) * ${f.width / f.height}))`;
 ---
 <figure class="exhibit">
   <div class:list={['exhibit-frame', mats]} style={frameVars}>
