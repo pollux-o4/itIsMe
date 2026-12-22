@@ -101,7 +101,8 @@ test('printing prepares every original and restores responsive images', async ({
   const srcset = await image.getAttribute('srcset');
   await bring(page.locator('[data-print]'));
   await page.getByRole('button', { name: 'PDF로 저장' }).click();
-  await expect.poll(() => page.evaluate(() => window.printSnapshots)).toEqual([{ ready: true, originals: true }]);
+  // printing.ts gives the originals 10 s to load before it gives up, so a slow machine gets as long here.
+  await expect.poll(() => page.evaluate(() => window.printSnapshots), { timeout: 11_000 }).toEqual([{ ready: true, originals: true }]);
   expect(await page.locator('[data-disclosure]').evaluateAll(elements => elements.map(el => (el as HTMLDetailsElement).open))).toEqual(before);
   await expect(image).toHaveAttribute('srcset', srcset!);
   await expect(page.getByRole('button', { name: 'PDF로 저장' })).toBeEnabled();
