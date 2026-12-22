@@ -1,5 +1,5 @@
 import { foldKeyframes, TURN_MS, turnLeaf } from './page-leaf';
-import { PRESENT, TURNING } from './shared/deck';
+import { PRESENT, RETONING, TURNING } from './shared/deck';
 import { isDeck } from './shared/deck';
 import { isScrollLocked } from './shared/scroll-lock';
 
@@ -59,7 +59,14 @@ export function initializeSheetPager(signal: AbortSignal) {
     // The chrome (masthead tone, current chapter) follows the page the reader sees, not the scroll position the deck
     // jumped to: forward, once the new page is half uncovered; back, once the old page lies flat.
     root.classList.add(TURNING);
-    const present = () => { if (!root.classList.contains(TURNING)) return; root.classList.remove(TURNING); window.dispatchEvent(new Event(PRESENT)); };
+    const present = () => {
+      if (!root.classList.contains(TURNING)) return;
+      root.classList.remove(TURNING);
+      root.classList.add(RETONING);
+      window.dispatchEvent(new Event(PRESENT));
+      // navigation.ts applies the tone on the next frame; keep transitions off until it has been painted.
+      requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove(RETONING))));
+    };
     let half = 0;
     const { animation } = leaf;
     const start = () => {

@@ -6,3 +6,6 @@ export const isDeck = () => getComputedStyle(document.documentElement).getProper
 export const TURNING = 'is-page-turning';
 /** Fired on window when the turning page has shown the reader its new sheet. */
 export const PRESENT = 'deck:present';
+/** On <html> for the few frames the chrome takes on the presented sheet's tone: the swap is instant, never a fade
+ *  through a grey, half-transparent masthead (slides.css). */
+export const RETONING = 'is-retoning';

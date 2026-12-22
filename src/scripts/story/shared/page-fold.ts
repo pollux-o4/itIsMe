@@ -79,7 +79,9 @@ export function foldAt(t: number, W: number, H: number): FoldFrame {
   const cw = Math.max(1, Math.min(depth, W * 0.5));
   const uw = Math.max(1, Math.min(depth * 0.9, W * 0.4) * (0.3 + 0.7 * lift));
   return {
-    opacity: round(Math.min(1, (1 - t) / 0.12), 1e3),
+    // The leaf is clipped at the spine (slides.css), so the page sweeps out of sight by itself; the fade only hides the
+    // last two frames, where a semi-transparent sliver would read as a grey ghost on the spine.
+    opacity: round(Math.min(1, (1 - t) / 0.03), 1e3),
     front: fold, unclip: css2(inv(clip)),
     back: `${eye(W, H)} ${fold} translateX(${L}px) rotateY(${round((air * 180) / Math.PI, 1e3)}deg) translateX(${-L}px)`, verso: css2(back),
     crease: css2(mul(inv(back), box(frame, -cw, -D, cw, 2 * D))), creaseOpacity: round(0.35 + 0.65 * lift, 1e3),
