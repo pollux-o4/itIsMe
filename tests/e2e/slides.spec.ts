@@ -63,31 +63,30 @@ test('one wheel gesture turns one page, and the page never moves by itself', asy
   await restOn(page, 0);
 });
 
-// Frame by frame: the turning page swings about a fixed left edge, the page beneath never moves, and the turning
-// page neither swells past the screen nor rises past the masthead's band.
-test('a turning page swings about its left edge over a still page beneath', async ({ page }) => {
+// Frame by frame: the page's corner folds over and the leaf lifts away about a spine that never moves, the page
+// beneath never moves, and the leaf fades out as it stands edge-on instead of vanishing at full strength.
+test('a turning page folds from its corner about a still spine over a still page beneath', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize(FULL);
   await page.goto('./');
   await page.locator('body').click({ position: { x: 5, y: 500 } });
   const frames = await page.evaluate(async () => {
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }));
-    const out: { left: number; top: number; width: number; under: number }[] = [];
-    while (document.querySelector('.shell.is-turning')) {
-      const turning = document.querySelector('.shell.is-turning')!.getBoundingClientRect();
+    const out: { leaf: string; spine: number; width: number; under: number; seen: number }[] = [];
+    while (document.querySelector('.leaf')) {
+      const leaf = document.querySelector('.leaf')!.getBoundingClientRect();
+      const front = document.querySelector('.leaf .shell')!.getBoundingClientRect();
       const under = document.querySelectorAll('.slide')[1].getBoundingClientRect().top;
-      out.push({ left: Math.round(turning.left), top: Math.round(turning.top), width: Math.round(turning.width), under: Math.round(under) });
+      out.push({ leaf: `${Math.round(leaf.left)},${Math.round(leaf.top)}`, spine: Math.round(front.left - leaf.left), width: front.width / leaf.width, under: Math.round(under), seen: Number(getComputedStyle(document.querySelector('.leaf')!).opacity) });
       await new Promise(requestAnimationFrame);
     }
     return out;
   });
   expect(frames.length).toBeGreaterThan(10);
-  expect(new Set(frames.map(frame => frame.left)).size).toBe(1);
+  expect(new Set(frames.map(frame => frame.leaf)).size).toBe(1);
   expect(new Set(frames.map(frame => frame.under))).toEqual(new Set([CHROME.top]));
-  expect(Math.max(...frames.map(frame => frame.width))).toBeLessThan(CANVAS.width * 1.05);
-  expect(Math.min(...frames.map(frame => frame.top))).toBeGreaterThan(0 - CHROME.top);
-  // Widths only shrink as the page swings away.
-  frames.slice(1).forEach((frame, i) => expect(frame.width).toBeLessThanOrEqual(frames[i].width + 40));
+  for (const frame of frames.filter(frame => frame.seen > 0.5)) expect(Math.abs(frame.spine)).toBeLessThanOrEqual(2);
+  expect(frames.at(-1)!.seen).toBeLessThan(0.5);
 });
 
 // 120 fps: a turn animates only what the GPU composites (transform, opacity), so no frame repaints the page.
@@ -98,7 +97,7 @@ test('a page turn animates only composited properties', async ({ page }) => {
   const props = await page.evaluate(async () => {
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }));
     await new Promise(requestAnimationFrame);
-    const turning = document.querySelector('.shell.is-turning')!;
+    const turning = document.querySelector('.leaf')!;
     return [...new Set(turning.getAnimations({ subtree: true }).flatMap(animation =>
       (animation.effect as KeyframeEffect).getKeyframes().flatMap(frame =>
         Object.keys(frame).filter(key => !['offset', 'computedOffset', 'easing', 'composite'].includes(key)))))];

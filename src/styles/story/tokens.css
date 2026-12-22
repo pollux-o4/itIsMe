@@ -28,6 +28,7 @@
 .story-body {
   --paper: #eeebe4;
   --paper-deep: #e5e1d7;
+  --desk: #1b1b1c; /* the one surface every 16:9 sheet rests on, in every chapter and theme */
   --ink: #141311;
   --ink-soft: #3b3933;
   --muted: #625e55;
