@@ -42,6 +42,9 @@ describe('motion cssEasing properties', () => {
         expect(ease(hi)).toBeGreaterThanOrEqual(ease(lo) - 1e-6);
         expect(Math.abs(ease(lo) - bisectBezier(x1, y1, x2, y2, lo))).toBeLessThan(1e-3);
       },
-    ));
+    ), {
+      // A tiny value prints in exponent form (5e-324), which must read as one number.
+      examples: [[0.05, 5e-324, 0.05, 0, 0.5, 1]],
+    });
   });
 });
