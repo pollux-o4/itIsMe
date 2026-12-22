@@ -51,7 +51,8 @@ Feature: Turning 16:9 sheets like paper
     And it changes tone once the night page is shown
 
   # DECK-008
-  Scenario: A long sheet scrolls inside itself and the deck never moves
-    Given a sheet whose opened details are taller than the screen
-    Then the document keeps its length
-    And PageDown first reads on inside the sheet, then turns the page
+  Scenario: A 16:9 sheet never scrolls, even with its details open
+    Given a case sheet whose details are opened
+    Then the details cover the sheet within its 16:9 canvas
+    And the sheet does not scroll and the document keeps its length
+    And the next wheel gesture turns the page

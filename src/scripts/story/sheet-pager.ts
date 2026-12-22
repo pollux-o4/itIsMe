@@ -9,7 +9,7 @@ import { isScrollLocked } from './shared/scroll-lock';
 // current one and lies flat.
 // Motion is time-based, never tied to the scroll position, so nothing drifts while it plays; a new input finishes the
 // running turn at once and starts the next, so no input is lost. Reduced motion turns instantly.
-// A sheet opened past one screen is read by ordinary scrolling and turns once its edge shows.
+// A sheet never scrolls (slides.css), so every gesture turns a page; only a scrollable box inside a sheet keeps it.
 
 const NEXT = new Set(['ArrowDown', 'PageDown', ' ', 'ArrowRight']);
 const PREV = new Set(['ArrowUp', 'PageUp', 'ArrowLeft']);
@@ -33,10 +33,6 @@ export function initializeSheetPager(signal: AbortSignal) {
     const all = slides();
     return all.findLast(slide => slide.getBoundingClientRect().top <= line) ?? all[0];
   };
-
-  /** A sheet opened past one screen (it scrolls inside itself, slides.css) still has text in this direction. */
-  const roomInside = (slide: HTMLElement, direction: Direction) =>
-    direction > 0 ? slide.scrollTop + slide.clientHeight < slide.scrollHeight - EDGE : slide.scrollTop > EDGE;
 
   let running: { animation: Animation; done: () => void } | null = null;
 
@@ -87,9 +83,8 @@ export function initializeSheetPager(signal: AbortSignal) {
     animation.addEventListener('finish', done);
   }
 
-  /** Should this input stay with the browser: a tall opened sheet with text left, or a scrollable box inside it. */
+  /** Should this input stay with the browser: a scrollable box inside the sheet with text left (sheets never scroll). */
   const native = (target: EventTarget | null, direction: Direction) => {
-    if (roomInside(current(), direction)) return true;
     for (let node = target as HTMLElement | null; node && node !== document.body; node = node.parentElement) {
       const { overflowY } = getComputedStyle(node);
       if (!/(auto|scroll)/.test(overflowY) || node.scrollHeight <= node.clientHeight) continue;
@@ -118,9 +113,6 @@ export function initializeSheetPager(signal: AbortSignal) {
     if (event.key === ' ' && target.closest('button, summary, a')) return;
     const direction: Direction | 0 = (event.key === ' ' && event.shiftKey) || PREV.has(event.key) ? -1 : NEXT.has(event.key) ? 1 : 0;
     if (!direction) return;
-    const sheet = current();
-    // Keys read on through an opened sheet first: the document itself does not scroll by hand in the deck.
-    if (roomInside(sheet, direction)) { event.preventDefault(); sheet.scrollBy({ top: direction * sheet.clientHeight * 0.85, behavior: motion.matches ? 'instant' : 'smooth' }); return; }
     if (native(target, direction)) return;
     event.preventDefault();
     turn(direction);

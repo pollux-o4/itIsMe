@@ -152,20 +152,25 @@ test('DECK-007 crossing into a night chapter keeps the chrome light until the ni
   await expect(page.locator(".masthead")).toHaveClass(/on-night/);
 });
 
-// A sheet opened past the screen scrolls inside itself; the document never changes length, so nothing re-anchors.
-test('DECK-008 an opened sheet scrolls inside itself and keys read through it before turning', async ({ page }) => {
+// A 16:9 sheet never scrolls: opened details cover the sheet within its canvas, and the next wheel turns the page.
+test('DECK-008 an opened sheet stays one screen and the wheel turns the page', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize(FULL);
   await page.goto('./');
-  const result = await page.evaluate(() => {
-    const length = document.documentElement.scrollHeight;
-    const sheet = [...document.querySelectorAll<HTMLElement>('.slide')].find(slide => slide.querySelector('details'))!;
-    window.scrollTo({ top: scrollY + sheet.getBoundingClientRect().top - document.querySelector<HTMLElement>('.masthead')!.offsetHeight, behavior: 'instant' });
-    sheet.querySelectorAll('details').forEach(details => { details.open = true; });
-    const y = scrollY;
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }));
-    return { same: document.documentElement.scrollHeight === length, tall: sheet.scrollHeight > sheet.clientHeight, stayed: scrollY === y, turning: Boolean(document.querySelector('.leaf')) };
+  const sheet = page.locator('.slide', { has: page.locator('.case-disclosure') }).first();
+  await expect(page.locator('.story-main > [data-chapter]:not(.is-rendered)')).toHaveCount(0);
+  const length = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.evaluate(() => {
+    const slide = document.querySelector('.case-disclosure')!.closest<HTMLElement>('.slide')!;
+    window.scrollTo({ top: scrollY + slide.getBoundingClientRect().top - document.querySelector<HTMLElement>('.masthead')!.offsetHeight, behavior: 'instant' });
   });
-  expect(result).toEqual({ same: true, tall: true, stayed: true, turning: false });
+  await sheet.locator('.case-disclosure > summary').click();
+  const opened = await sheet.evaluate(slide => ({ fits: slide.scrollHeight <= slide.clientHeight, top: slide.getBoundingClientRect().top }));
+  expect(opened.fits).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(length);
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => sheet.evaluate(slide => Math.round(slide.getBoundingClientRect().top))).toBeLessThan(0);
+  expect(await sheet.evaluate(slide => slide.scrollTop)).toBe(0);
 });
 
 test('DECK-005 reduced motion turns pages at once', async ({ page }) => {
@@ -178,11 +183,12 @@ test('DECK-005 reduced motion turns pages at once', async ({ page }) => {
   await restOn(page, 1);
 });
 
-test('opening detail grows its sheet downward without moving the row, and closing returns the sheet', async ({ page }) => {
+// Case details cover their sheet instead (DECK-008); an archive row opens in place.
+test('opening an archive row keeps the row in place, and closing returns the sheet', async ({ page }) => {
   await page.goto('./');
   // Later chapters render in idle slices (render-budget.ts); measure once the whole story is laid out.
   await expect(page.locator('.story-main > [data-chapter]:not(.is-rendered)')).toHaveCount(0);
-  for (const sheet of [page.locator('#engine .slide').last(), page.locator('#archive .slide').nth(1)]) {
+  for (const sheet of [page.locator('#archive .slide').nth(1)]) {
     await sheet.evaluate(el => el.scrollIntoView()); // scroll-padding rests it right under the masthead, flat
     const summary = sheet.locator('summary').last();
     const top = () => summary.evaluate(el => Math.round(el.getBoundingClientRect().top));

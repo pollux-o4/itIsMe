@@ -55,8 +55,7 @@
   /* A deck, not a scroll: one sheet fills the screen under the masthead and each wheel gesture, key or swipe turns
      exactly one page like paper (sheet-pager.ts). Nothing is tied to the scroll position, so nothing drifts or shakes;
      the page only ever rests on a sheet. All sheets together are for print/PDF. The scrollbar is hidden because the
-     deck, not the bar, decides where the reader is. A sheet opened past one screen is read by ordinary scrolling and
-     turns once its edge shows. */
+     deck, not the bar, decides where the reader is. A sheet never scrolls; opened details stay within its canvas. */
   html { --sheet-paged: 1; scroll-padding-top: var(--masthead); scrollbar-width: none; }
   html::-webkit-scrollbar { display: none; }
   /* The page being turned is a leaf (sheet-pager.ts, page-fold.ts): fixed over the deck under the masthead (50), the
@@ -96,12 +95,27 @@
     /* Unitless ratio of two lengths: the canvas scale that fits under the masthead. */
     --sheet-scale: min(tan(atan2(100vw - 16px, 1600px)), tan(atan2(100svh - var(--masthead), 900px)));
   }
-  /* Every sheet is exactly one screen tall and a sheet opened past it scrolls inside itself, as in a slide app: the
-     document's length never changes, so no sheet below shifts, nothing re-anchors the scroll, and the deck never drifts
-     between sheets. Only the pager moves the page (html stays scrollable by script, not by hand). */
+  /* Every sheet is exactly one screen tall and never scrolls, as in a slide app: a wheel gesture always turns a page, the
+     document's length never changes, so no sheet below shifts and nothing re-anchors the scroll. Only the pager moves
+     the page (html stays scrollable by script, not by hand). */
   html { overflow: hidden; }
-  .slide { height: calc(100svh - var(--masthead)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-  .slide::-webkit-scrollbar { display: none; }
+  .slide { height: calc(100svh - var(--masthead)); overflow: clip; }
+  /* A case's details open as the sheet's other face, within the same 16:9 canvas: they cover the case instead of
+     lengthening it, so opening them scrolls nothing. The summary stays on top as the way back. */
+  :is(.slide, .leaf-unclip) > .shell:has(.case-disclosure) { position: relative; }
+  .case-disclosure[open] {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    margin: 0;
+    padding: var(--sheet-pad) var(--gutter);
+    border: 0;
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .case-disclosure[open] > summary { border-bottom: 1px solid var(--line-strong); }
   .slide {
     display: grid;
     /* Top, not centred: a canvas narrower than the screen's height leaves its spare strip below, so opening a sheet never moves it. */
