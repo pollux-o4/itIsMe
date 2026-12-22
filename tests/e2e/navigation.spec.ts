@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { MEDIA } from '../../src/lib/sheet';
+import { renderAll } from './layout/deck';
 
 test.use({ reducedMotion: 'no-preference' });
 
@@ -77,11 +78,38 @@ test('each contents click lands on its chapter the first time, and a reload star
   });
   for (const id of ['#engine', '#nutrition', '#archive', '#agriculture']) {
     // The masthead hides while reading down; a short scroll up brings the contents back, as a reader would.
-    await page.evaluate(() => window.scrollBy({ top: -200, behavior: 'instant' }));
-    await expect(page.locator('.masthead')).not.toHaveClass(/is-scroll-hidden/);
+    // A reader scrolls up in many small moves, and their touch lets go of the landing the page still holds in place.
+    await expect(async () => {
+      await page.evaluate(async () => {
+        window.dispatchEvent(new PointerEvent('pointerdown'));
+        window.scrollBy({ top: -40, behavior: 'instant' });
+        for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); // the scroll, and the jump before it, are heard
+      });
+      await expect(page.locator('.masthead')).not.toHaveClass(/is-scroll-hidden/, { timeout: 100 });
+    }).toPass({ intervals: [50] });
     await page.locator(`.story-nav a[href="${id}"]`).click();
     await expect.poll(() => landing(id), { timeout: 2000 }).toBeLessThanOrEqual(1);
   }
   await page.reload();
   await expect.poll(() => page.evaluate(() => [scrollY, location.hash])).toEqual([0, '']);
+});
+
+// Sheets above are laid out in idle slices, or a disclosure above opens: the browser corrects the scroll position, and
+// the masthead the reader just called back must not leave because of it.
+test('the masthead stays while layout above the reader changes', async ({ page }) => {
+  await page.goto('./');
+  test.skip(await sheets(page), 'A deck never scrolls.');
+  await renderAll(page);
+  const stayed = await page.evaluate(async () => {
+    const frames = async (n: number) => { while (n--) await new Promise(requestAnimationFrame); };
+    const masthead = document.querySelector('.masthead')!;
+    const chapter = document.querySelector<HTMLElement>('#nutrition .slide')!;
+    window.scrollTo({ top: document.querySelector('#engine')!.getBoundingClientRect().top + scrollY, behavior: 'instant' });
+    await frames(3);
+    for (let i = 0; i < 3; i++) { window.scrollBy({ top: -40, behavior: 'instant' }); await frames(2); }
+    const seen = [!masthead.classList.contains('is-scroll-hidden')];
+    for (const height of ['300px', '900px', '0px']) { chapter.style.paddingTop = height; await frames(4); seen.push(!masthead.classList.contains('is-scroll-hidden')); }
+    return seen;
+  });
+  expect(stayed).toEqual([true, true, true, true]);
 });

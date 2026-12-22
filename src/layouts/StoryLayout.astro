@@ -6,7 +6,7 @@ import PortfolioImage from '../components/PortfolioImage.astro';
 import ViewOffer from '../components/story/parts/ViewOffer.astro';
 import { criticalFonts } from '../lib/fonts';
 import numberFont from '../assets/fonts/instrument-serif-italic.woff2?url';
-import { Copy, Check, ArrowUpRight, Settings, X, RectangleHorizontal, MoveVertical, Maximize, Monitor, Sun, Moon } from 'lucide-react';
+import { Copy, Check, ArrowUpRight, Settings, X, ChevronLeft, ChevronRight, RectangleHorizontal, MoveVertical, Maximize, Monitor, Sun, Moon } from 'lucide-react';
 import { restoreScript } from '../lib/preferences';
 const [first, ...rest] = portfolio.email.split('@');
 const fonts = criticalFonts([portfolio.name, portfolio.english, portfolio.role, portfolio.headline, ...Object.values(portfolio.about), ...portfolio.projects.map(project => project.navigationLabel), ...portfolio.highlights.flatMap(item => [item.label, item.value]), '연락하기'].join(''));
@@ -35,6 +35,12 @@ const fonts = criticalFonts([portfolio.name, portfolio.english, portfolio.role, 
       <a href="#archive"><span>+</span>다른 작업</a>
     </nav>
     <div class="masthead-actions">
+      {/* Where the reader is in the deck and a visible way to turn (SPEC 4.1); slides.css shows it only on stage. */}
+      <div class="deck-pager" data-deck-pager role="group" aria-label="장 넘기기">
+        <button type="button" data-turn="-1" aria-label="이전 장" aria-disabled="true"><ChevronLeft size={18} aria-hidden="true"/></button>
+        <span class="deck-position" role="status" data-deck-position></span>
+        <button type="button" data-turn="1" aria-label="다음 장"><ChevronRight size={18} aria-hidden="true"/></button>
+      </div>
       {/* One button for every reading option; it grows into its panel (SPEC 4.1). Shown by script where an option applies. */}
       <div class="view-menu" data-view-menu hidden>
         <button type="button" class="view-trigger" aria-expanded="false" aria-controls="view-panel" aria-label="보기 설정">

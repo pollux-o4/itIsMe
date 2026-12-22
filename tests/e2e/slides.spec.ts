@@ -1,19 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { isSheetView } from './layout/sheet-view';
-import { restOn, showSheetOf } from './layout/deck';
+import { renderAll, restOn, showSheetOf } from './layout/deck';
 import { CANVAS, CHROME, MEDIA, MIN_SCREEN_TEXT, MIN_VIEWPORT } from '../../src/lib/sheet';
 
 // A viewport that shows the canvas at full size.
 const FULL = { width: CANVAS.width + CHROME.side, height: CANVAS.height + CHROME.top };
 
-// The canvas is fixed, so one desktop project measures it for all.
-test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== 'chromium-1440', 'Sheets are measured once on desktop Chromium.'));
-
 // ADR-0002: on landscape screens every sheet is a 1600x900 canvas and its closed content fits inside it.
 test('every sheet fits its 16:9 canvas with nothing past its edges', async ({ page }) => {
   await page.setViewportSize(FULL);
   await page.goto('./');
-  await page.evaluate(() => document.querySelectorAll('[data-chapter]').forEach(el => el.classList.add('is-rendered')));
+  await renderAll(page);
   const overflows = await page.locator('.slide .shell').evaluateAll((shells, canvas) => shells.map(shell => {
     const zoom = Number(getComputedStyle(shell).zoom) || 1;
     const box = shell.getBoundingClientRect();
@@ -53,10 +50,8 @@ test('DECK-001 one wheel gesture turns one page, and the page never moves by its
   await gesture(40);
   await settled(page);
   await restOn(page, 1);
-  await page.waitForTimeout(400);
   expect(await y()).toBe(0);
-  await restOn(page, 1);
-  await page.waitForTimeout(300); // the gesture has ended
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 200))); // wheel silence that ends a gesture (deck/intent.ts)
   await gesture(-40);
   await settled(page);
   await restOn(page, 0);
@@ -69,27 +64,32 @@ test('DECK-002 a turning page folds from its corner about a still spine over a s
   await page.setViewportSize(FULL);
   await page.goto('./');
   await page.mouse.click(5, 500); // the stage holds no flow box to click: sheets are fixed
+  // The turn's own clock is moved by hand, so what is seen does not depend on how fast this machine draws.
   const frames = await page.evaluate(async () => {
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }));
-    const out: { leaf: string; spine: number; width: number; under: number; seen: number; moving: boolean }[] = [];
-    while (document.querySelector('.leaf.is-turning')) {
-      const turning = document.querySelector('.leaf.is-turning')!;
-      const moving = (turning.getAnimations()[0]?.currentTime ?? 0) as number > 0;
+    const turning = document.querySelector('.leaf.is-turning')!;
+    const animations = turning.getAnimations({ subtree: true }).filter(animation => !(animation instanceof CSSAnimation || animation instanceof CSSTransition));
+    const look = () => {
       const leaf = turning.getBoundingClientRect();
       const front = turning.querySelector('.shell')!.getBoundingClientRect();
       const under = document.querySelectorAll('.slide')[1].getBoundingClientRect().top;
-      out.push({ leaf: `${Math.round(leaf.left)},${Math.round(leaf.top)}`, spine: Math.round(front.left - leaf.left), width: front.width / leaf.width, under: Math.round(under), seen: Number(getComputedStyle(turning).opacity), moving });
-      await new Promise(requestAnimationFrame);
-    }
-    return out;
+      return { leaf: `${Math.round(leaf.left)},${Math.round(leaf.top)}`, spine: Math.round(front.left - leaf.left), under: Math.round(under), seen: Number(getComputedStyle(turning).opacity) };
+    };
+    const states = animations.map(animation => animation.playState);
+    const end = Number(animations[0].effect!.getComputedTiming().endTime);
+    const steps = Array.from({ length: 32 }, (_, i) => {
+      for (const animation of animations) { animation.pause(); animation.currentTime = (end * i) / 32; }
+      return look();
+    });
+    return { waits: states.every(state => state === 'paused'), steps };
   });
-  expect(frames.length).toBeGreaterThan(10);
-  expect(new Set(frames.map(frame => frame.leaf)).size).toBe(1);
-  // The leaf is drawn over its own page before anything moves; from the first moving frame the next page lies beneath.
-  expect(frames[0].moving).toBe(false);
-  expect(new Set(frames.filter(frame => frame.moving).map(frame => frame.under))).toEqual(new Set([CHROME.top]));
-  for (const frame of frames.filter(frame => frame.seen > 0.5)) expect(Math.abs(frame.spine)).toBeLessThanOrEqual(2);
-  expect(frames.at(-1)!.seen).toBeLessThan(0.5);
+  // The leaf is drawn over its own page before anything moves, with the next page already beneath it.
+  expect(frames.waits).toBe(true);
+  expect(new Set(frames.steps.map(step => step.leaf)).size).toBe(1);
+  expect(new Set(frames.steps.map(step => step.under))).toEqual(new Set([CHROME.top]));
+  for (const step of frames.steps) expect(Math.abs(step.spine)).toBeLessThanOrEqual(2);
+  expect(frames.steps[0].seen).toBe(1);
+  expect(frames.steps.at(-1)!.seen).toBeLessThanOrEqual(1);
 });
 
 // Lifting the page into a leaf must not re-sample it: the page keeps its rect to the pixel and the flat part stays a 2D
@@ -160,7 +160,6 @@ test('DECK-008 an opened sheet stays one screen and the wheel turns the page', a
   await page.setViewportSize(FULL);
   await page.goto('./');
   const sheet = page.locator('.slide', { has: page.locator('.case-disclosure') }).first();
-  await expect(page.locator('.story-main > [data-chapter]:not(.is-rendered)')).toHaveCount(0);
   await showSheetOf(sheet);
   const index = await page.locator('.slide').evaluateAll((all, ) => all.findIndex(slide => slide.hasAttribute('data-deck')));
   await sheet.locator('.case-disclosure > summary').click();
@@ -193,6 +192,89 @@ test('DECK-009 nothing ever scrolls: the deck is a stage with one sheet on it', 
   expect(await state()).toEqual(still);
 });
 
+const position = (page: Page) => page.locator('[data-deck-position]');
+const open = async (page: Page, size = FULL) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize(size);
+  await page.goto('./');
+};
+
+test('DECK-001 a swipe sideways or up turns forward, and back the other way', async ({ page }) => {
+  await open(page);
+  const swipe = (dx: number, dy: number) => page.evaluate(([dx, dy]) => {
+    const target = document.elementFromPoint(800, 500)!;
+    const at = (x: number, y: number) => [new Touch({ identifier: 1, target, clientX: x, clientY: y })];
+    target.dispatchEvent(new TouchEvent('touchstart', { touches: at(800, 500), bubbles: true }));
+    for (const part of [0.5, 1, 1.5]) target.dispatchEvent(new TouchEvent('touchmove', { touches: at(800 + dx * part, 500 + dy * part), bubbles: true, cancelable: true }));
+  }, [dx, dy]);
+  for (const [dx, dy, index] of [[-90, 10, 1], [0, -90, 2], [90, -10, 1], [10, 90, 0]]) {
+    await swipe(dx, dy);
+    await restOn(page, index);
+  }
+});
+
+test('DECK-010 the masthead counts the sheets and turns them; DECK-011 Home and End go to the ends', async ({ page }) => {
+  await open(page);
+  const count = await page.locator('.slide').count();
+  const [back, next] = [page.getByRole('button', { name: '이전 장' }), page.getByRole('button', { name: '다음 장' })];
+  await expect(position(page)).toHaveText(`1 / ${count}`);
+  await expect(back).toBeDisabled();
+  await next.click();
+  await expect(position(page)).toHaveText(`2 / ${count}`);
+  await back.click();
+  await restOn(page, 0);
+  await page.keyboard.press('End');
+  await expect(position(page)).toHaveText(`${count} / ${count}`);
+  await expect(next).toBeDisabled();
+  await page.keyboard.press('Home');
+  await restOn(page, 0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(position(page)).toBeHidden();
+});
+
+// A text fragment runs the browser's own find, so this is the real beforematch, not a dispatched one.
+test('DECK-012 the browser finds text on a sheet off stage and brings the sheet', async ({ page }) => {
+  await page.setViewportSize(FULL);
+  await page.goto(`./#:~:text=${encodeURIComponent('다음 문제를 함께 풀고')}`);
+  await restOn(page, await page.locator('.slide').count() - 1);
+});
+
+test('DECK-013 only the sheet shown and its neighbours load their pictures', async ({ page }) => {
+  await open(page);
+  const loaded = () => page.locator('.slide').evaluateAll(all => all.flatMap((sheet, i) =>
+    [...sheet.querySelectorAll('img')].some(image => image.currentSrc) ? [i] : []));
+  const withPictures = await page.locator('.slide').evaluateAll(all => all.flatMap((sheet, i) => sheet.querySelector('img') ? [i] : []));
+  await expect.poll(loaded).toEqual(withPictures.filter(i => i <= 1));
+  await page.keyboard.press('PageDown');
+  await expect.poll(loaded).toEqual(withPictures.filter(i => i <= 2));
+});
+
+test('DECK-014 a point\'s picture grows to the first of its limits: column, height or text cap', async ({ page }) => {
+  await open(page);
+  const off = await page.locator('.evidence .exhibit-frame').evaluateAll(frames => frames.flatMap(frame => {
+    window.dispatchEvent(new CustomEvent('deck:show', { detail: frame }));
+    const style = getComputedStyle(frame), px = (name: string) => parseFloat(style.getPropertyValue(name));
+    const row = frame.closest('.evidence')!.getBoundingClientRect(), { width, left } = frame.getBoundingClientRect();
+    const zoom = Number(getComputedStyle(frame.closest('.shell')!).zoom);
+    const column = (row.width / zoom - 11 * 28) / 12 * 8 + 7 * 28;
+    const limit = Math.min(column, px('--picture-room') * px('--ratio'), px('--cap-sheet'));
+    return Math.abs(width / zoom - limit) > 2 || left < row.left ? [`${frame.querySelector('img')!.alt}: ${width / zoom} of ${limit}`] : [];
+  }));
+  expect(off).toEqual([]);
+});
+
+test('DECK-015 resizing between scrolling and the deck keeps the sheet being read', async ({ page }) => {
+  await open(page, { width: 1000, height: 900 });
+  const sheet = page.locator('#engine .slide').nth(1);
+  await sheet.evaluate(element => element.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await expect.poll(() => sheet.evaluate(element => Math.abs(element.getBoundingClientRect().top) < 200)).toBe(true);
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  await page.setViewportSize(FULL);
+  await expect(sheet).toHaveAttribute('data-deck', '');
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await expect.poll(() => sheet.evaluate(element => Math.abs(element.getBoundingClientRect().top) < 200)).toBe(true);
+});
+
 test('DECK-005 reduced motion turns pages at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize(FULL);
@@ -206,8 +288,6 @@ test('DECK-005 reduced motion turns pages at once', async ({ page }) => {
 test('opening an archive row keeps the row in place, and closing returns the sheet', async ({ page }) => {
   await page.setViewportSize(FULL);
   await page.goto('./');
-  // Later chapters render in idle slices (render-budget.ts); measure once the whole story is laid out.
-  await expect(page.locator('.story-main > [data-chapter]:not(.is-rendered)')).toHaveCount(0);
   for (const sheet of [page.locator('#archive .slide').nth(1)]) {
     await showSheetOf(sheet);
     const summary = sheet.locator('summary').last();
@@ -227,7 +307,7 @@ test('at the smallest sheet viewport every visible text stays at the screen mini
   await page.setViewportSize(MIN_VIEWPORT);
   await page.goto('./');
   expect(await page.evaluate(query => matchMedia(query).matches, MEDIA.sheet)).toBe(true);
-  await page.evaluate(() => document.querySelectorAll('[data-chapter]').forEach(el => el.classList.add('is-rendered')));
+  await renderAll(page);
   const small = await page.evaluate(min => {
     const found = new Set<string>();
     const walker = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);

@@ -1,4 +1,4 @@
-import { foldAt, foldReach, type FoldFrame } from './shared/page-fold';
+import { foldAt, foldReach, type FoldFrame } from './page-fold';
 
 // Every sheet on stage is a leaf that can fold (DECK--page-turn.feature, DECK-002): its page is clipped along the fold
 // in place, its back sits in a box clipped along it, with three shadows, each animated by compositor keyframes sampled from

@@ -11,6 +11,38 @@ Feature: Turning 16:9 sheets like paper
     When the reader presses PageDown, ArrowDown or Space, or scrolls one wheel gesture down
     Then the next sheet rests under the masthead
     And PageUp, ArrowUp or Shift+Space turns back exactly one sheet
+    And a swipe or trackpad gesture sideways turns like one up or down: towards the left, or up, is forward
+
+  # DECK-010
+  Scenario: The masthead shows where the reader is and turns pages
+    When the deck is on screen
+    Then the masthead shows the sheet number and how many there are, with a button to turn each way
+    And a button that has no page to turn to is disabled, at the first and the last sheet
+    And the pager is hidden while the story flows, on paper and without script
+
+  # DECK-011
+  Scenario: Home and End go to the ends of the deck
+    When the reader presses End
+    Then the last sheet shows at once
+    And Home shows the first sheet at once
+
+  # DECK-012
+  Scenario: The browser's find reaches every sheet
+    Given text that is on a sheet off stage
+    When the browser finds it
+    Then the sheet holding it goes on stage
+
+  # DECK-013
+  Scenario: Only the sheets about to be read are paid for
+    When the deck opens
+    Then only pictures of the sheet shown and its neighbours load, and sheets off stage are not laid out
+    And a neighbour's pictures are loaded before the reader turns to it
+
+  # DECK-014
+  Scenario: A point's picture is the largest thing on its sheet
+    Given a sheet with one claim and the picture that proves it
+    Then the picture grows until it meets its column, the height left to it, or its text cap
+    And the text cap keeps its largest text under the claim's headline and the picture within its own pixels
 
   # DECK-002
   Scenario: A page folds from its corner over a still page
@@ -62,3 +94,10 @@ Feature: Turning 16:9 sheets like paper
     When the reader turns pages with keys, the wheel or contents links
     Then the document never scrolls and is exactly one screen tall
     And exactly one sheet is on stage, the rest are hidden in the same place
+
+  # DECK-015
+  Scenario: Resizing between scrolling and the deck keeps the reader's place
+    Given the reader is part way through the story in a small window
+    When the window grows until the deck shows
+    Then the sheet being read is on stage
+    And shrinking the window again scrolls to that sheet

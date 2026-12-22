@@ -1,22 +1,10 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { foldAt, foldReach } from '../../src/scripts/story/shared/page-fold';
+import { foldAt, foldReach } from '../../src/scripts/story/deck/page-fold';
 
 const arbW = fc.double({ min: 400, max: 3000, noNaN: true });
 const arbH = fc.double({ min: 300, max: 2000, noNaN: true });
 const arbT = fc.double({ min: 0, max: 1, noNaN: true });
-
-const parseMatrix = (s: string): number[] => {
-  const m = /^matrix\(([^)]+)\)$/.exec(s);
-  if (!m) throw new Error(`Invalid matrix: ${s}`);
-  return m[1].split(',').map(Number);
-};
-
-const mul = (m: number[], n: number[]): number[] => [
-  m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
-  m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
-  m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
-];
 
 describe('DECK-002 page-fold properties', () => {
   it('DECK-002: foldAt is deterministic', () => {

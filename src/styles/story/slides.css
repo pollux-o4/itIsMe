@@ -6,9 +6,13 @@
   that its smallest text (15px here) stays at 12px or more; below that the story reads as one flowing column.
 */
 
-/* A sheet's leaf wrappers (page-leaf.ts) take no box outside the deck's stage: flow and print lay out the page alone. */
+/* A sheet's leaf wrappers (deck/page-leaf.ts) take no box outside the deck's stage: flow and print lay out the page alone. */
 .leaf, .leaf-clip, .leaf-unclip { display: contents; }
 .leaf-shade, .leaf-cast, .leaf-clip + .leaf-clip { display: none; }
+
+/* A parked sheet (shared/deck.ts) is still a page of the story on paper. */
+:where(.slide[hidden]) { display: block; }
+@media print { .slide[hidden] { content-visibility: visible; } }
 
 /* Flow reading (phones, portrait tablets): later archive sheets continue the same list. */
 .archive .slide + .slide .archive-list { margin-top: 0; }
@@ -23,6 +27,9 @@
     --gap: 28px;
     --sheet-pad: 56px;
     --screen-room: 640px;
+    /* A sheet holds one claim and its picture, so the picture takes the room: the canvas less its padding, the point
+       label above the picture and a mark number's margin on either side. */
+    --picture-room: 680px;
     --t-micro: 15px;
     --t-micro-plus: 16px;
     --t-small: 15px;
@@ -52,6 +59,8 @@
   .evidence-list > li + li { margin-top: 0; }
   /* On a sheet the sheet is the surface: no card inside the card, the claim and its proof lie on the paper itself. */
   .evidence { padding: 0; border-radius: 0; background: none; align-items: center; }
+  /* Centred in its column, so a tall picture leaves even margins instead of an empty right half. */
+  .exhibit-frame { --frame-cap: var(--cap-sheet); justify-self: center; width: 100%; }
   /* An archive row opens in place, so its sheet grows down from a fixed top; centring would lift the row under the
      pointer. A case's details cover the sheet instead, so case sheets stay centred. */
   :is(.slide, .leaf-unclip) > .shell:has(.work-row) { justify-content: flex-start; }
@@ -60,10 +69,10 @@
 
 @media (--sheet) {
   /* A deck: one sheet fills the screen under the masthead and each wheel gesture, key or swipe turns exactly one page
-     like paper (sheet-pager.ts). All sheets together are for print/PDF. */
+     like paper (deck/turner.ts). All sheets together are for print/PDF. */
   html { --sheet-paged: 1; scrollbar-width: none; }
   html::-webkit-scrollbar { display: none; }
-  /* Every sheet on stage is a leaf (page-leaf.ts, page-fold.ts): the page in a box clipped along the fold, its back in
+  /* Every sheet on stage is a leaf (deck/page-leaf.ts, page-fold.ts): the page in a box clipped along the fold, its back in
      another, and three shadows, built around the page once and never moved. At rest the boxes add nothing; while the
      page turns every part moves only by transform and opacity, sampled into compositor keyframes, so a turn never
      repaints. Nothing of the page shows past the spine (its left edge), so a turned page sweeps out of sight there
@@ -99,9 +108,9 @@
     width: var(--leaf-w); height: var(--leaf-h);
     background: rgb(0 0 0 / 0.16); box-shadow: 0 0 28px 14px rgb(0 0 0 / 0.16);
   }
-  /* A deck is a stage, not a scroll (deck.ts): every sheet sits fixed in the same place under the masthead and only the
-     one on stage shows, so turning a page moves nothing but the page; nothing scrolls, drifts or re-anchors. The page
-     being turned is drawn above the stage (sheet-pager.ts). Sheets never scroll; the desk behind them is one quiet
+  /* A deck is a stage, not a scroll (shared/deck.ts): every sheet sits fixed in the same place under the masthead and only the
+     one on stage is rendered, the rest cost no layout, paint or pictures until they are near (deck/stock.ts), so turning a page moves nothing but the page; nothing scrolls, drifts or re-anchors. The page
+     being turned is drawn above the stage (deck/turner.ts). Sheets never scroll; the desk behind them is one quiet
      surface in every chapter, so a page turning over the strip beside a sheet reads as paper in the air. The stage
      waits for the pager (html[data-stage]): without script the sheets simply follow one another. */
   .story-body { background: var(--desk); }
@@ -110,11 +119,15 @@
   html[data-stage] { overflow: hidden; }
   /* Chapters hold no layout of their own on stage; containment would trap the fixed sheets inside them. */
   html[data-stage] .story-main > [data-chapter] { content-visibility: visible; contain: none; padding-block: 0; }
-  html[data-stage] .slide { position: fixed; inset: var(--masthead) 0 0; z-index: 1; overflow: clip; visibility: hidden; }
-  html[data-stage] .slide[data-deck] { visibility: visible; z-index: 2; }
+  html[data-stage] .slide { position: fixed; inset: var(--masthead) 0 0; z-index: 1; overflow: clip; content-visibility: hidden; }
+  /* Until the pager parks it, a sheet has no box at all: Chromium only lets the browser's find into a parked sheet when
+     hidden="until-found" is there before its content is first skipped. */
+  html[data-stage] .slide:not([hidden], [data-deck]) { display: none; }
+  html[data-stage] .slide[data-deck] { content-visibility: visible; z-index: 2; }
   /* Before the pager has staged a sheet (the first frames of a visit), the story's first sheet is on stage. */
-  html[data-stage]:not(:has(.slide[data-deck])) .story-main > [data-chapter]:first-child .slide:first-child { visibility: visible; z-index: 2; }
-  html[data-stage] .slide[data-deck-leaf] { visibility: visible; z-index: 3; }
+  html[data-stage]:not(:has(.slide[data-deck])) .story-main > [data-chapter]:first-child .slide:first-child { display: grid; content-visibility: visible; z-index: 2; }
+  html[data-stage] .slide[data-deck-leaf] { content-visibility: visible; z-index: 3; }
+  html[data-stage] .deck-pager { display: flex; }
   /* Only the desk lies behind the masthead on stage, so it is no glass but a solid bar in the tone of the sheet shown. */
   html[data-stage] .masthead { background: var(--paper); border-bottom-color: var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; }
   html:not([data-stage]) .hero { padding-top: var(--masthead); }

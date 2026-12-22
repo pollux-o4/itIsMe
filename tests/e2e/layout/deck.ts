@@ -21,3 +21,7 @@ export const bring = async (target: Locator) => {
   await showSheetOf(target);
   await target.scrollIntoViewIfNeeded();
 };
+
+/** Lays the whole story out now instead of one sheet per idle slice (render-budget.ts), for checks that measure it all. */
+export const renderAll = (page: Page) =>
+  page.evaluate(() => document.querySelectorAll('[data-chapter], .slide').forEach(part => part.classList.add('is-rendered')));

@@ -88,9 +88,25 @@
   color: var(--paper);
   font-size: 14px;
   font-weight: 650;
+  white-space: nowrap;
   transition: background-color 200ms ease, color 200ms ease;
 }
 .masthead-contact:hover { background: var(--signal); color: #141311; }
+
+/* The deck's pager: shown only on stage (slides.css). Figures keep one width, so the row never shifts as pages turn. */
+.deck-pager { display: none; align-items: center; color: var(--ink); }
+.deck-pager button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  transition: background-color 200ms ease, color 200ms ease, scale 200ms ease;
+}
+@media (hover: hover) { .deck-pager button:not([aria-disabled="true"]):hover { background: var(--ink); color: var(--paper); } }
+.deck-pager button:not([aria-disabled="true"]):active { scale: 0.94; }
+.deck-pager button[aria-disabled="true"] { opacity: 0.32; cursor: default; }
+.deck-position { min-width: 7ch; text-align: center; font-size: 14px; font-weight: 620; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Reading options: one round button that grows into its panel from the same corner (SPEC 4.1). */
 .view-menu { position: relative; width: 40px; height: 40px; }

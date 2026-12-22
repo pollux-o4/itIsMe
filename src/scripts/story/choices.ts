@@ -1,6 +1,6 @@
 import { MEDIA } from '../../lib/sheet';
 import { THEME, VIEW, choosePreference, storedChoice, type Preference } from '../../lib/preferences';
-import { isDeck, leaveDeck, sheetOf, showSheet, shownSheet } from './shared/deck';
+import { isDeck, leaveDeck, parkSheets, sheetOf, showSheet, shownSheet } from './shared/deck';
 
 // Reading choices as strategies (SPEC 4.1): every surface that offers a choice (the settings menu, the view bar)
 // goes through these, so what is pressed and what a choice does is defined once.
@@ -24,7 +24,7 @@ const keepPlace = (change: () => void) => {
   change();
   if (isDeck()) {
     const sheet = reading && sheetOf(reading);
-    if (sheet) showSheet(sheet);
+    if (sheet) { showSheet(sheet); parkSheets(); }
     window.scrollTo({ top: 0, behavior: 'instant' });
   } else {
     leaveDeck();

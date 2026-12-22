@@ -13,7 +13,15 @@ export const SHOW = 'deck:show';
 /** Attribute on the one sheet on stage. */
 export const SHOWN = 'data-deck';
 
-export const sheets = () => [...document.querySelectorAll<HTMLElement>('.slide')];
+/** Every sheet, in order. The page is static, so they are found once. */
+let all: HTMLElement[] | undefined;
+export const sheets = () => (all ??= [...document.querySelectorAll<HTMLElement>('.slide')]);
+
+// Off stage a sheet is skipped by layout and paint (slides.css: content-visibility); "until-found" keeps its text
+// within reach of the browser's find, which fires beforematch on the sheet (deck/index.ts).
+const park = (sheet: HTMLElement) => sheet.setAttribute('hidden', 'until-found');
+/** Takes every sheet but the shown one off stage. */
+export const parkSheets = () => sheets().forEach(sheet => { if (sheet !== shown) park(sheet); });
 
 let shown: HTMLElement | null = null;
 let presented: HTMLElement | null = null;
@@ -31,9 +39,10 @@ export function presentSheet() {
 
 /** Puts a sheet on stage (beneath a turning leaf, if any); with present, also tells the chrome at once. */
 export function showSheet(sheet: HTMLElement, present = true) {
-  if (shown && shown !== sheet) shown.removeAttribute(SHOWN);
+  if (shown && shown !== sheet) { shown.removeAttribute(SHOWN); park(shown); }
   presented ??= shown;
   shown = sheet;
+  sheet.removeAttribute('hidden');
   sheet.setAttribute(SHOWN, '');
   if (present) presentSheet();
 }
@@ -45,5 +54,6 @@ export const sheetOf = (element: Element) =>
 /** Takes the deck off stage (the story flows again); the caller keeps the reader at the sheet it showed. */
 export function leaveDeck() {
   shown?.removeAttribute(SHOWN);
+  sheets().forEach(sheet => sheet.removeAttribute('hidden'));
   shown = presented = null;
 }
