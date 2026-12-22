@@ -3,6 +3,7 @@ import { reducedMotion } from './shared/media';
 import { createAnchorScroller } from './shared/anchor-scroll';
 import { isScrollLocked } from './shared/scroll-lock';
 import { createSelection } from './shared/selection';
+import { isDeck, PRESENT, TURNING } from './shared/deck';
 
 export function initializeNavigation(signal: AbortSignal) {
   const navLinks = [...document.querySelectorAll<HTMLAnchorElement>('.story-nav a')];
@@ -24,9 +25,12 @@ export function initializeNavigation(signal: AbortSignal) {
 
   function updateLocation() {
     frame = 0;
+    if (document.documentElement.classList.contains(TURNING)) return; // the page shown is still the old one (sheet-pager.ts)
     const y = window.scrollY;
     readingEdge ??= Math.max(140, window.innerHeight * 0.25);
-    const state = chapters.locate(y, readingEdge);
+    // Flow content scrolls behind the glass masthead, so it takes the tone of what is behind it; a deck sheet rests
+    // right under it with nothing behind, so it takes the tone of the sheet shown.
+    const state = chapters.locate(y, readingEdge, isDeck() ? (masthead?.offsetHeight ?? 0) + 1 : 32);
     lastY ??= y;
     if (progress) progress.style.transform = `scaleX(${state.progress})`;
     masthead?.classList.toggle('on-night', Boolean(state.beneath?.classList.contains('is-night')));
@@ -67,6 +71,7 @@ export function initializeNavigation(signal: AbortSignal) {
   }
 
   window.addEventListener('scroll', updateMasthead, { passive: true, signal });
+  window.addEventListener(PRESENT, scheduleLocation, { signal });
   window.addEventListener('resize', () => {
     if (!isScrollLocked()) masthead?.classList.remove('is-scroll-hidden');
     readingEdge = undefined;

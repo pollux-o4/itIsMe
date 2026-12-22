@@ -30,13 +30,14 @@ export function createChapterMap(sections: HTMLElement[]) {
 
   return {
     invalidate() { dirty = true; },
-    locate(y: number, readingEdge: number) {
+    /** toneLine: how far below the top the masthead takes its tone from (what shows behind or right under it). */
+    locate(y: number, readingEdge: number, toneLine = 32) {
       if (dirty) measure();
       const active = Math.max(0, lastAtOrAbove(y + readingEdge));
-      const under = lastAtOrAbove(y + 32);
+      const under = lastAtOrAbove(y + toneLine);
       return {
         active: sections[active] as HTMLElement | undefined,
-        beneath: under >= 0 && bottoms[under] > y + 32 ? sections[under] : undefined,
+        beneath: under >= 0 && bottoms[under] > y + toneLine ? sections[under] : undefined,
         progress: scrollable > 0 ? Math.min(1, Math.max(0, y / scrollable)) : 0,
       };
     },

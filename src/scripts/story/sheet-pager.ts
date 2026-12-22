@@ -1,4 +1,5 @@
-import { foldKeyframes, turnLeaf } from './page-leaf';
+import { foldKeyframes, TURN_MS, turnLeaf } from './page-leaf';
+import { PRESENT, TURNING } from './shared/deck';
 import { isDeck } from './shared/deck';
 import { isScrollLocked } from './shared/scroll-lock';
 
@@ -33,11 +34,9 @@ export function initializeSheetPager(signal: AbortSignal) {
     return all.findLast(slide => slide.getBoundingClientRect().top <= line) ?? all[0];
   };
 
-  /** A sheet opened past one screen still has text beyond the screen's edge in this direction. */
-  const roomInside = (slide: HTMLElement, direction: Direction) => {
-    const { top, bottom } = slide.getBoundingClientRect();
-    return direction > 0 ? bottom > window.innerHeight + EDGE : top < masthead() - EDGE;
-  };
+  /** A sheet opened past one screen (it scrolls inside itself, slides.css) still has text in this direction. */
+  const roomInside = (slide: HTMLElement, direction: Direction) =>
+    direction > 0 ? slide.scrollTop + slide.clientHeight < slide.scrollHeight - EDGE : slide.scrollTop > EDGE;
 
   let running: { animation: Animation; done: () => void } | null = null;
 
@@ -60,13 +59,20 @@ export function initializeSheetPager(signal: AbortSignal) {
     // Scroll while layout is still clean (scrolling after the DOM changed would force a layout), then lift.
     if (direction > 0) window.scrollTo({ top: targetTop, behavior: 'instant' });
     const leaf = turnLeaf(shell, placed, direction);
+    // The chrome (masthead tone, current chapter) follows the page the reader sees, not the scroll position the deck
+    // jumped to: forward, once the new page is half uncovered; back, once the old page lies flat.
+    root.classList.add(TURNING);
+    const present = () => { if (!root.classList.contains(TURNING)) return; root.classList.remove(TURNING); window.dispatchEvent(new Event(PRESENT)); };
+    const half = direction > 0 ? window.setTimeout(present, TURN_MS / 2) : 0;
     const { animation } = leaf;
     animation.addEventListener('finish', leaf.finish);
     const done = () => {
       if (running?.animation !== animation) return;
       running = null;
+      window.clearTimeout(half);
       leaf.put();
       if (direction < 0) window.scrollTo({ top: targetTop, behavior: 'instant' });
+      present();
     };
     running = { animation, done };
     animation.finished.then(done, done);
@@ -103,7 +109,11 @@ export function initializeSheetPager(signal: AbortSignal) {
     if (target.closest('input, textarea, select, [contenteditable], dialog')) return;
     if (event.key === ' ' && target.closest('button, summary, a')) return;
     const direction: Direction | 0 = (event.key === ' ' && event.shiftKey) || PREV.has(event.key) ? -1 : NEXT.has(event.key) ? 1 : 0;
-    if (!direction || native(target, direction)) return;
+    if (!direction) return;
+    const sheet = current();
+    // Keys read on through an opened sheet first: the document itself does not scroll by hand in the deck.
+    if (roomInside(sheet, direction)) { event.preventDefault(); sheet.scrollBy({ top: direction * sheet.clientHeight * 0.85, behavior: motion.matches ? 'instant' : 'smooth' }); return; }
+    if (native(target, direction)) return;
     event.preventDefault();
     turn(direction);
   }, { signal });
@@ -122,9 +132,9 @@ export function initializeSheetPager(signal: AbortSignal) {
   }, { passive: false, signal });
 
   // Wherever the page ends up by other means it comes to rest on one sheet: the one holding focus after Tab, the
-  // current one after a resize. A sheet opened past one screen is left where the reader scrolled it.
+  // current one after a resize.
   const realign = (slide: HTMLElement | null) => {
-    if (!slide || !active() || running || roomInside(slide, 1) || roomInside(slide, -1)) return;
+    if (!slide || !active() || running) return;
     if (Math.abs(slide.getBoundingClientRect().top - masthead()) > EDGE) rest(slide);
   };
   document.addEventListener('focusin', event => {

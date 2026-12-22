@@ -68,8 +68,6 @@
   .leaf-clip { position: absolute; left: 0; top: 0; width: var(--leaf-reach); height: var(--leaf-reach); overflow: clip; transform-origin: 0 0; will-change: transform; }
   .leaf-unclip { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
   .leaf-shade { position: absolute; inset: 0; overflow: clip; }
-  /* Turns about the spine with both faces, so the fold standing up stays in the same 3D space. */
-  .leaf-lift { position: absolute; inset: 0; transform-origin: 0 0; transform-style: preserve-3d; will-change: transform; }
   .leaf-under, .leaf-crease, .leaf-cast { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; will-change: transform, opacity; }
   /* The leaf's shadow on the page it uncovers, darkest along the fold. */
   .leaf-under { width: 100px; height: 100px; background: linear-gradient(to right, rgb(0 0 0 / 0.36), rgb(0 0 0 / 0.12) 30%, transparent); }
@@ -98,6 +96,12 @@
     /* Unitless ratio of two lengths: the canvas scale that fits under the masthead. */
     --sheet-scale: min(tan(atan2(100vw - 16px, 1600px)), tan(atan2(100svh - var(--masthead), 900px)));
   }
+  /* Every sheet is exactly one screen tall and a sheet opened past it scrolls inside itself, as in a slide app: the
+     document's length never changes, so no sheet below shifts, nothing re-anchors the scroll, and the deck never drifts
+     between sheets. Only the pager moves the page (html stays scrollable by script, not by hand). */
+  html { overflow: hidden; }
+  .slide { height: calc(100svh - var(--masthead)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .slide::-webkit-scrollbar { display: none; }
   .slide {
     display: grid;
     /* Top, not centred: a canvas narrower than the screen's height leaves its spare strip below, so opening a sheet never moves it. */
