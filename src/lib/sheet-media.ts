@@ -1,6 +1,6 @@
 // PostCSS plugin: expands `@media (--sheet)` / `@media (--flow)` (the @custom-media syntax) from the variant table
 // in sheet.ts, so the thresholds and the reader's view choice live in one place and CSS only names the condition.
-import { VARIANTS } from './sheet.ts';
+import { MIN_SCALE, VARIANTS } from './sheet.ts';
 import type { View } from './preferences.ts';
 
 const NAMED = /^\(--(\w+)\)$/;
@@ -20,8 +20,14 @@ interface AtRule {
 export const gateSelector = (selector: string, gate: string) =>
   /^html\b/.test(selector) ? selector.replace(/^html/, `html:where(${gate})`) : `:where(html${gate}) ${selector}`;
 
+/** `sheet(min-scale)` in a CSS value: the smallest canvas zoom (sheet.ts), so CSS never restates the number. */
+const MIN_SCALE_TOKEN = /sheet\(min-scale\)/g;
+
 export const sheetMedia = {
   postcssPlugin: 'sheet-media',
+  Declaration(decl: { value: string }) {
+    if (decl.value.includes('sheet(')) decl.value = decl.value.replace(MIN_SCALE_TOKEN, String(MIN_SCALE));
+  },
   AtRule: {
     media(media: AtRule) {
       const queries = media.params.split(',').map(query => query.trim());

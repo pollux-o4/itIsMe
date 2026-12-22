@@ -101,7 +101,6 @@
   box-shadow: 0 2px 6px rgb(20 19 17 / 0.12), 0 24px 48px -20px rgb(20 19 17 / 0.42);
   transition: transform 620ms var(--spring), opacity 500ms ease;
 }
-.is-night .visual-card { box-shadow: 0 2px 6px rgb(0 0 0 / 0.4), 0 24px 48px -16px rgb(0 0 0 / 0.8); }
 .visual-back { transform: rotate(-2.5deg); }
 .visual-front { transform: rotate(1.5deg); }
 @media (hover: hover) {
@@ -333,29 +332,29 @@
   grid-column: 1 / span 8;
   padding: clamp(24px, calc(var(--fit) * 3), 40px);
   border-radius: 6px;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--paper-deep);
 }
-.share-mine h3 { color: color-mix(in srgb, var(--paper) 70%, transparent); }
+.share-mine h3 { color: var(--muted); }
 .share-mine ul { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .share-mine li {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   padding: 9px 18px;
-  border: 1px solid color-mix(in srgb, var(--paper) 28%, transparent);
+  border: 1px solid var(--line);
   border-radius: 999px;
+  background: var(--paper);
   font-size: var(--t-body);
   font-weight: 650;
   letter-spacing: -0.02em;
 }
-.share-mine li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.share-mine li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--signal); }
 .share-team {
   grid-column: 9 / -1;
   padding: clamp(24px, calc(var(--fit) * 3), 40px);
-  border: 1px dashed var(--line-strong);
+  border: 1px solid var(--line);
   border-radius: 6px;
-  color: var(--muted);
+  color: var(--ink-soft);
 }
 .share-team ul { display: grid; gap: 8px; margin-top: 20px; }
 .share-team li { font-size: 16px; line-height: 1.5; }
