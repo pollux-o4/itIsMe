@@ -55,3 +55,5 @@
   color: var(--muted);
 }
 .colophon a:hover { color: var(--ink); }
+/* The page ends above the chapters floating at the bottom of an upright phone (masthead.css). */
+@media screen and (max-width: 599px) and (orientation: portrait) { .colophon { margin-bottom: 64px; } }

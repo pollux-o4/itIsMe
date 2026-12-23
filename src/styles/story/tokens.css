@@ -87,8 +87,15 @@
   --t-micro: 12px;
   --t-micro-plus: 13px;
   --t-small: 14px;
+  /* Corners by role: a card that holds content, and a picture or control inside one. */
+  --round-card: clamp(18px, calc(var(--fit) * 2), 28px);
+  --round-media: 6px;
+  /* Glass for bars that float over the page; readers who ask for less transparency get solid paper. */
+  --glass: color-mix(in srgb, var(--paper) 92%, transparent);
+  --glass-blur: blur(14px) saturate(1.2);
   color-scheme: light;
 }
+@media (prefers-reduced-transparency: reduce) { .story-body { --glass: var(--paper); --glass-blur: none; } }
 
 /*
   The dark theme swaps the same tokens, so every component follows without overrides. Every chapter shares one paper:

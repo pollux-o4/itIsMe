@@ -129,7 +129,8 @@
   html[data-stage] .slide[data-deck-leaf] { content-visibility: visible; z-index: 3; }
   html[data-stage] .deck-pager { display: flex; }
   /* Only the desk lies behind the masthead on stage, so the bar is the desk itself: one surface with one sheet on it. */
-  html[data-stage] .masthead { background: var(--desk); border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-stage] .masthead { background: var(--desk); }
+  html[data-stage] .masthead::before { display: none; }
   html:not([data-stage]) .hero { padding-top: var(--masthead); }
   :is(.slide, .leaf-unclip) > .shell { background: var(--paper); }
   /* The sheet's shadow belongs to its place on the desk, not to the page: a leaf is clipped at the spine, which would cut
@@ -172,5 +173,6 @@
   .case-disclosure[open] > summary { border-bottom: 1px solid var(--line-strong); }
   :is(.slide, .leaf-unclip) > .shell { zoom: var(--sheet-scale); }
   /* Sheets are sized under the masthead, so it stays put instead of sliding away while reading down. */
-  .masthead.is-scroll-hidden { transform: none; }
+  .masthead.is-scroll-hidden { pointer-events: auto; }
+  .masthead.is-scroll-hidden::before, .masthead.is-scroll-hidden > * { translate: none; }
 }

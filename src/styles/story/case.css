@@ -15,6 +15,7 @@
 }
 .case-index {
   grid-column: 1 / span 3;
+  align-self: baseline;
   font-family: var(--mono);
   font-size: var(--t-micro);
   letter-spacing: 0.08em;
@@ -44,7 +45,7 @@
 .case-source {
   grid-column: 10 / -1;
   justify-self: end;
-  align-self: start;
+  align-self: baseline;
   font-family: var(--mono);
   font-size: var(--t-micro);
   letter-spacing: 0.06em;
@@ -216,7 +217,7 @@
   */
   --tile-pad: clamp(24px, calc(var(--fit) * 3), 48px);
   padding: var(--tile-pad);
-  border-radius: clamp(18px, calc(var(--fit) * 2), 28px);
+  border-radius: var(--round-card);
   background: var(--paper-deep);
 }
 .evidence-list > li + li { margin-top: clamp(16px, calc(var(--fit) * 1.4), 20px); }
@@ -244,14 +245,14 @@
   max-width: var(--frame-cap);
   position: relative;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--round-media);
   background: var(--picture-mat);
 }
-.exhibit-frame img { width: 100%; height: 100%; object-fit: contain; border-radius: 6px; }
+.exhibit-frame img { width: 100%; height: 100%; object-fit: contain; border-radius: var(--round-media); }
 .exhibit-mark {
   position: absolute;
   border: 3px solid var(--signal);
-  border-radius: 6px;
+  border-radius: var(--round-media);
   box-shadow: 0 0 0 4px rgb(255 77 26 / 0.18);
 }
 /*
@@ -325,7 +326,7 @@
 .share-mine {
   grid-column: 1 / span 8;
   padding: clamp(24px, calc(var(--fit) * 3), 40px);
-  border-radius: 6px;
+  border-radius: var(--round-card);
   background: var(--paper-deep);
 }
 .share-mine h3 { color: var(--muted); }
@@ -347,7 +348,7 @@
   grid-column: 9 / -1;
   padding: clamp(24px, calc(var(--fit) * 3), 40px);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--round-card);
   color: var(--ink-soft);
 }
 .share-team ul { display: grid; gap: 8px; margin-top: 20px; }
@@ -416,6 +417,9 @@ summary:hover strong { color: var(--signal-ink); }
   .evidence-claim, .evidence-picture { grid-column: 1 / -1; }
   .evidence-claim { max-width: 40em; }
   .share-mine, .share-team { grid-column: 1 / -1; }
+  /* A number beside the picture reaches past a small card's padding; the picture steps in so it keeps clear of the edge. */
+  .exhibit-frame:has(.badge-left) { margin-left: 12px; }
+  .exhibit-frame:has(.badge-right) { margin-right: 12px; }
 }
 }
 /* Phones stack the picture under the title. The stage scales with its width, so cards always fit it. */

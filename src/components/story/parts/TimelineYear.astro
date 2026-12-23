@@ -38,7 +38,7 @@ const col = (month: number, end = month) => `grid-column:${(month - 1) % 6 + 1} 
             const continued = bar.month < first;
             const [from, to] = [Math.max(bar.month, first), Math.min(bar.end, last)];
             // The row runs to the half's end so the label has room; --n of --m columns is the span itself.
-            return <li class={bar.career ? 'is-career' : undefined} style={`${col(from, last)};--n:${to - from + 1};--m:${last - from + 1}`} aria-hidden={continued ? 'true' : undefined}>
+            return <li class:list={[bar.career && 'is-career', last - from < 2 && 'is-late']} style={`${col(from, last)};--n:${to - from + 1};--m:${last - from + 1}`} aria-hidden={continued ? 'true' : undefined}>
               <span class="bar-span" aria-hidden="true"></span>
               {!continued && <span class="bar-label"><em>{barLabel(bar)}</em><span class="bar-name">{splitLabel(bar.text).name}<span class="sr-only">{splitLabel(bar.text).note}</span></span><span class="bar-range"><span class="sr-only">, </span>{range(bar.month, bar.end)}</span></span>}
             </li>;

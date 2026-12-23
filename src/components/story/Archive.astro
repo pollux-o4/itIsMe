@@ -9,7 +9,7 @@ const groups = archiveGroups(portfolio);
 const total = portfolio.otherProjects.length;
 const [opening, ...more] = archiveSheets(groups);
 ---
-<StorySection id="archive" class="archive" label={`그 밖의 작업 ${twoDigit(total)}`}>
+<StorySection id="archive" class="archive" label={`그 외 작업 ${twoDigit(total)}`}>
     <Fragment slot="title">대표 프로젝트<br/>외 작업</Fragment>
     {/* Groups are packed onto sheets (ADR-0002); each sheet repeats the column head so it reads on its own. */}
     <div class="archive-list">

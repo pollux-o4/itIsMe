@@ -22,14 +22,15 @@ export const softHyphenate = (text: string, max = 7): string => text.replace(/[A
     .join(SOFT_HYPHEN));
 
 /**
- * Splits prose into runs so a short token holding a digit ("0.98을", "17.9,", "R²") renders unbroken.
+ * Splits prose into runs so a short token holding a digit ("0.98을", "17.9,", "R²") or a Hangul·Latin pair
+ * ("웹·Android", which engines break before the dot) renders unbroken.
  * WebKit breaks after the point in "0.98" even under keep-all and ignores word joiners, so the
  * renderer wraps `whole` runs in a nowrap span. Tokens over `max` characters keep normal wrapping. O(n).
  */
 export const numberRuns = (text: string, max = 12): { text: string; whole: boolean }[] => {
   const runs: { text: string; whole: boolean }[] = [];
   let last = 0;
-  for (const match of text.matchAll(/\S*\d\S*/g)) {
+  for (const match of text.matchAll(/\S*(?:\d|[가-힣]·[A-Za-z])\S*/g)) {
     if (match[0].length > max) continue;
     if (match.index! > last) runs.push({ text: text.slice(last, match.index), whole: false });
     runs.push({ text: match[0], whole: true });

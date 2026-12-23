@@ -32,7 +32,8 @@ const fonts = criticalFonts([portfolio.name, portfolio.english, portfolio.role, 
     </a>
     <nav class="story-nav" aria-label="포트폴리오 바로가기">
       {portfolio.projects.map(project => <a href={`#${project.id}`}><span>{project.number}</span>{project.navigationLabel}</a>)}
-      <a href="#archive"><span>+</span>다른 작업</a>
+      <a href="#archive"><span>+</span>그 외 작업</a>
+      <a href="#timeline">연표</a>
     </nav>
     <div class="masthead-actions">
       {/* Where the reader is in the deck and a visible way to turn (SPEC 4.1); slides.css shows it only on stage. */}

@@ -4,6 +4,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 @media screen and (max-width: 1099px) { html { scroll-padding-top: 124px; } }
+@media screen and (max-width: 599px) and (orientation: portrait) { html { scroll-padding-top: 72px; } }
 body { margin: 0; }
 /* until-found hides without removing: the browser's find still reads it (shared/deck.ts). */
 [hidden]:not([hidden="until-found"]) { display: none !important; }
@@ -24,6 +25,9 @@ body { margin: 0; }
 .story-body :where(a) { color: inherit; text-decoration: none; }
 .story-body :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .story-body h1, .story-body h2, .story-body h3, .story-body h4 { text-wrap: balance; }
+/* Small controls keep their look and take a finger's 44px (WCAG 2.5.5) from the space around them. */
+.exhibit-zoom, .case-source, .colophon a, .split-controls button { position: relative; }
+.exhibit-zoom::after, .case-source::after, .colophon a::after, .split-controls button::after { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; translate: 0 -50%; }
 .story-body ::selection { background: var(--signal); color: #141311; }
 .story-body :focus-visible {
   outline: 2px solid var(--signal-ink);

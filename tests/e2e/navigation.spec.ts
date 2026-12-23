@@ -76,7 +76,7 @@ test('each contents click lands on its chapter the first time, and a reload star
     if (staged && getComputedStyle(document.documentElement).getPropertyValue('--sheet-paged').trim() === '1') return staged === el.querySelector('.slide') ? 0 : 999;
     return Math.abs(Math.round(el.getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)));
   });
-  for (const id of ['#engine', '#nutrition', '#archive', '#agriculture']) {
+  for (const id of ['#engine', '#nutrition', '#timeline', '#archive', '#agriculture']) {
     // The masthead hides while reading down; a short scroll up brings the contents back, as a reader would.
     // A reader scrolls up in many small moves, and their touch lets go of the landing the page still holds in place.
     await expect(async () => {
@@ -86,8 +86,9 @@ test('each contents click lands on its chapter the first time, and a reload star
         for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); // the scroll, and the jump before it, are heard
       });
       await expect(page.locator('.masthead')).not.toHaveClass(/is-scroll-hidden/, { timeout: 100 });
+      // A late scroll event of the jump may hide it again before the click: then the reader scrolls up once more.
+      await page.locator(`.story-nav a[href="${id}"]`).click({ timeout: 1000 });
     }).toPass({ intervals: [50] });
-    await page.locator(`.story-nav a[href="${id}"]`).click();
     await expect.poll(() => landing(id), { timeout: 2000 }).toBeLessThanOrEqual(1);
   }
   await page.reload();
@@ -112,4 +113,45 @@ test('the masthead stays while layout above the reader changes', async ({ page }
     return seen;
   });
   expect(stayed).toEqual([true, true, true, true]);
+});
+
+test('a phone shows every chapter link without scrolling the row', async ({ page }) => {
+  await page.goto('./');
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => page.locator('.story-nav').evaluate(nav => nav.scrollWidth - nav.clientWidth), { message: `${width}px` }).toBeLessThanOrEqual(0);
+  }
+});
+
+test('on an upright phone the chapters float at the bottom, leave while reading down and return upward', async ({ page }) => {
+  await page.goto('./');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const nav = page.locator('.story-nav');
+  const brand = page.locator('.brand');
+  const top = (part: typeof nav) => part.evaluate(el => el.getBoundingClientRect().top);
+  const bottom = (part: typeof nav) => part.evaluate(el => el.getBoundingClientRect().bottom);
+  const shown = async () => {
+    await expect.poll(() => bottom(nav)).toBeLessThanOrEqual(844);
+    await expect.poll(() => top(nav)).toBeGreaterThan(740);
+    await expect.poll(() => top(brand)).toBeGreaterThanOrEqual(0);
+  };
+  await shown();
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+  await expect.poll(() => top(nav)).toBeGreaterThanOrEqual(844);
+  await expect.poll(() => bottom(brand)).toBeLessThanOrEqual(0);
+  await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
+  await shown();
+});
+
+test('the reading settings open whole on a small phone', async ({ page }) => {
+  await page.goto('./');
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    const trigger = page.locator('.view-trigger');
+    await trigger.click();
+    const panel = await page.locator('.view-panel').boundingBox();
+    expect(panel!.x, `${width}px`).toBeGreaterThanOrEqual(0);
+    expect(panel!.x + panel!.width).toBeLessThanOrEqual(width);
+    await trigger.click();
+  }
 });
