@@ -20,6 +20,11 @@ for (const page of pages) {
     !/(?:data-variant|data-preview-defaults|id="preview-studio")/.test(html),
     `Prototype configuration shipped in ${page}`,
   );
+  // A shared link always has its card: an absolute address of an image this build ships. A redirect only passes readers on.
+  const redirects = html.includes('http-equiv="refresh"');
+  const card = html.match(/property="og:image" content="([^"]+)"/)?.[1];
+  assert(redirects || card?.startsWith(`${config.site}${base}/`), `Missing link preview image in ${page}`);
+  assert(redirects || existsSync(join("dist", new URL(card).pathname.slice(base.length))), `Broken link preview image in ${page}: ${card}`);
   const links = [...html.matchAll(
     /<(?:a|img|script|link)\b[^>]*?\b(?:href|src)="([^"]+)"/g,
   )].map(match => match[1]);

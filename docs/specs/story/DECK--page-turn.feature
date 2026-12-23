@@ -66,7 +66,7 @@ Feature: Turning 16:9 sheets like paper
     Given a window wider or taller than 16:9
     Then the strip beside or below each sheet is the same desk colour in every chapter
     And the masthead lies on that same desk
-    And the desk follows the theme
+    And the desk stays light on a device set to dark
 
   # DECK-005
   Scenario: Reduced motion turns at once

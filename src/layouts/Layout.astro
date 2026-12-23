@@ -1,6 +1,7 @@
 ---
 import { portfolio } from "../lib/portfolio";
 import { site, url, asset } from "../lib/content";
+import LinkPreview from "../components/LinkPreview.astro";
 import "../styles/global.css";
 import displayFont from "../assets/fonts/dm-sans.woff2?url";
 import boldFont from "../assets/fonts/dm-sans-bold.woff2?url";
@@ -10,6 +11,8 @@ interface Props {
   active?: string;
 }
 const { title, description = site.description, active = "home" } = Astro.props;
+const pageTitle = title ? `${title} — ${portfolio.name}` : site.title;
+const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
@@ -23,9 +26,10 @@ const { title, description = site.description, active = "home" } = Astro.props;
       name="theme-color"
       content="#f2f0e9"
     />
-    <title>{title ? `${title} — ${portfolio.name}` : site.title}</title>
+    <title>{pageTitle}</title>
     <link rel="icon" type="image/svg+xml" href={asset("/images/favicon.svg")} />
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="canonical" href={canonical} />
+    <LinkPreview title={pageTitle} description={description} url={canonical} />
     <link
       rel="preload"
       href={displayFont}

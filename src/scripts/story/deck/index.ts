@@ -4,7 +4,7 @@ import { initializePagerControls } from './pager-controls';
 import { stockNeighbours } from './stock';
 import { createTurner } from './turner';
 import { isDeck, leaveDeck, parkSheets, sheetOf, sheets, SHOW, showSheet, shownSheet } from '../shared/deck';
-import { STAGE_ATTRIBUTE } from '../../../lib/preferences';
+import { STAGE_ATTRIBUTE } from '../../../lib/view';
 
 // Landscape sheets (ADR-0002) are a deck on a stage (shared/deck.ts): every sheet sits fixed in one place and one is
 // shown, so turning a page moves nothing but the page. This module only composes the parts, each with one reason to
@@ -26,7 +26,7 @@ export function initializeDeck(signal: AbortSignal) {
   }, { signal });
   document.addEventListener('beforematch', event => show((event.target as Element).closest('.slide')), { signal });
 
-  // Crossing between deck and flow on a resize keeps the reader's sheet (a view switch does the same, choices.ts). By the
+  // Crossing between deck and flow on a resize keeps the reader's sheet (a view switch does the same, view-choice.ts). By the
   // time a resize is heard the sheets are already fixed in one place, so in flow the sheet on the reading line, a third
   // down the screen, is noted as it is read.
   let reading: Element | null = null;
@@ -50,7 +50,7 @@ export function initializeDeck(signal: AbortSignal) {
     }
   };
   follow();
-  document.documentElement.setAttribute(STAGE_ATTRIBUTE, ''); // already set before first paint (preferences.ts)
+  document.documentElement.setAttribute(STAGE_ATTRIBUTE, ''); // already set before first paint (lib/view.ts)
   window.addEventListener('resize', follow, { signal });
   signal.addEventListener('abort', () => document.documentElement.removeAttribute(STAGE_ATTRIBUTE), { once: true });
 

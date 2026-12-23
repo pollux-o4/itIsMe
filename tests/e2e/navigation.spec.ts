@@ -124,8 +124,10 @@ test('a phone shows every chapter link without scrolling the row', async ({ page
 });
 
 test('on an upright phone the chapters float at the bottom, leave while reading down and return upward', async ({ page }) => {
-  await page.goto('./');
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  // Reading is measured from the first frame drawn; a slow machine may scroll before it, and that move has no start.
+  await expect(page.locator('.reading-progress span')).toHaveAttribute('style', /scaleX/);
   const nav = page.locator('.story-nav');
   const brand = page.locator('.brand');
   const top = (part: typeof nav) => part.evaluate(el => el.getBoundingClientRect().top);

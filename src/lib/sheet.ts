@@ -1,4 +1,4 @@
-import { VIEW, type View } from './preferences.ts';
+import { VIEW, type View } from './view.ts';
 
 // The single definition of when the story is shown as 16:9 sheets (ADR-0002).
 // Every other place (CSS media queries, image sizes, tests) derives from these numbers.
@@ -46,7 +46,7 @@ const NOT_LANDSCAPE = FLOW_CONDITIONS[2];
 const all = (conditions: readonly string[]) => `screen and ${conditions.join(' and ')}`;
 const any = (conditions: readonly string[]) => conditions.map(condition => `screen and ${condition}`).join(', ');
 
-/** The reader's choice, kept on <html data-view> (preferences.ts); absent means automatic. */
+/** The reader's choice, kept on <html data-view> (view.ts); absent means automatic. */
 
 /** Selector gates on <html> for each choice; :where keeps the gated rules at their own specificity. */
 const AUTO = `:not([${VIEW.attribute}])`;

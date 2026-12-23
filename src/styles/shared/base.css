@@ -34,7 +34,8 @@
   --accent-soft: #edf2ff;
   --display: "DM Sans", sans-serif;
   --sans: "DM Sans", Arial, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, monospace;
+  /* Hangul falls to the system's sans: the generic monospace draws it in a bitmap face on Windows. */
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", "Liberation Mono", sans-serif;
   --duration: 200ms;
   --space: 72px;
   color-scheme: light;

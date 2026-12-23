@@ -183,25 +183,28 @@
 .timeline-year.is-current .year-head h3 { color: var(--signal-ink); }
 /* relative: sr-only labels inside must not escape the scroller and widen the page. */
 /* Two six-month halves share row tracks (subgrid), so tiles, axis, bars and certificates line up across the seam. */
-.track { grid-column: 4 / -1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); column-gap: 8px; }
+.track { grid-column: 4 / -1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--tile-rows), auto) repeat(3, auto); column-gap: 8px; }
 .track-half { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 8px; }
 .track-half > * { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
-.track-tiles { align-items: end; padding-bottom: 12px; }
-.track-tiles ul { display: flex; flex-direction: column-reverse; gap: 14px; }
-/* Only the bottom tile of a stack keeps the two-line name slot that levels the row; tiles above hug their name. */
-.track-tiles ul > li + li .tile-name { min-height: 0; }
-/* The name keeps two lines even when shorter, so images in a row stay level. */
-.tile-body { display: grid; grid-template-rows: auto auto; gap: 8px; color: inherit; text-decoration: none; border-radius: var(--round-media); outline-offset: 4px; }
+/* Pictures and names each share a row across the year (--tile-rows: two per tile of the tallest month), so a name may take the
+   lines it needs and no picture leaves its row. */
+.track-tiles { padding-bottom: 12px; }
+.track-tiles, .track-tiles > li, .track-tiles ul, .tile, .tile-body { display: grid; grid-template-rows: subgrid; }
+.track-tiles > li, .track-tiles ul, .tile, .tile-body { grid-template-columns: minmax(0, 1fr); }
+.track-tiles > li, .track-tiles ul, .tile-body { grid-row: 1 / -1; }
+.track-tiles ul > li + li .tile-name { padding-bottom: 14px; }
+.tile-body { color: inherit; text-decoration: none; border-radius: var(--round-media); outline-offset: 4px; }
 .tile-media { position: relative; display: block; border-radius: var(--round-media); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); transition: translate 260ms cubic-bezier(.2, .8, .2, 1), box-shadow 260ms cubic-bezier(.2, .8, .2, 1); }
 .tile img, .tile-blank { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--round-media); background: var(--line); }
 .tile-blank { background: repeating-linear-gradient(135deg, var(--line) 0 6px, transparent 6px 12px); }
 /* Release state, said twice: the ring (solid signal = serving now, dashed grey = shipped then taken down) and a caption. */
 .tile.is-live .tile-media { box-shadow: 0 0 0 2px var(--signal); }
 .tile.is-ended .tile-media { outline: 1.5px dashed var(--muted); outline-offset: 2px; }
-.tile-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; font-size: var(--t-micro); font-weight: 650; line-height: 1.3; color: var(--ink); word-break: keep-all; hyphens: manual; overflow-wrap: normal; }
+.tile-name { padding-top: 8px; font-size: var(--t-micro); font-weight: 650; line-height: 1.3; color: var(--ink); word-break: keep-all; hyphens: manual; overflow-wrap: normal; }
 /* Linked tiles lift on hover and focus, the affordance Apple uses for tappable media. */
 a.tile-body:hover .tile-media, a.tile-body:focus-visible .tile-media { translate: 0 -3px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent), 0 10px 22px -10px rgb(0 0 0 / 0.35); }
 .tile.is-live a.tile-body:hover .tile-media, .tile.is-live a.tile-body:focus-visible .tile-media { box-shadow: 0 0 0 2px var(--signal), 0 10px 22px -10px rgb(0 0 0 / 0.35); }
+.tile-word { word-break: normal; }
 a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .tile-media { transition: none; } a.tile-body:hover .tile-media, a.tile-body:focus-visible .tile-media { translate: none; } }
 .track-axis { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-strong); }
@@ -209,10 +212,10 @@ a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset
 .track-axis span::before { content: ""; position: absolute; left: 0; top: -14px; width: 1px; height: 6px; background: var(--line-strong); }
 .track-bars { grid-auto-flow: row dense; row-gap: 10px; margin-top: 12px; }
 /* Spans: the capsule is exactly the period; its label starts under it and may run to the half's end. */
-.track-bars li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; min-width: 0; font-size: var(--t-micro); color: var(--ink-soft); }
+.track-bars li { --span: calc((100% + 8px) * var(--n) / var(--m) - 8px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; min-width: 0; font-size: var(--t-micro); color: var(--ink-soft); }
 .bar-span {
   display: block;
-  width: calc((100% + 8px) * var(--n) / var(--m) - 8px);
+  width: var(--span);
   height: 10px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink) 14%, transparent);
@@ -235,7 +238,7 @@ a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset
 .cert-icon { flex: none; color: var(--signal-ink); }
 /* The medal sits on its month tick; a sparse dotted leader joins it to the axis, under the bars so it never crosses a label. */
 .track-half > .cert-guide {
-  grid-row: 3 / 5;
+  grid-row: -3 / -1;
   display: block;
   justify-self: start;
   width: 1px;
@@ -246,6 +249,9 @@ a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset
 .track-bars li > * { position: relative; }
 .bar-span { background: color-mix(in srgb, var(--ink) 14%, var(--paper)); }
 .bar-label { width: fit-content; max-width: 100%; padding-right: 6px; background: var(--paper); }
+/* A short bar at the half's end has no room after it: its label ends where the capsule ends and runs back to the left,
+   as a year-end certificate's does before its medal. */
+.is-late .bar-label { justify-self: end; max-width: none; margin-right: calc(100% - var(--span)); padding-inline: 6px 0; }
 
 /* Flow only: a sheet is a fixed 1600px canvas, so the window's width must not re-lay its content. */
 @media (--flow) {
@@ -276,12 +282,10 @@ a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset
   .work-thumb { width: 64px; }
   .timeline-key + .timeline-year { margin-top: 36px; }
   .year-head { display: block; }
-  /* A short bar at the half's end has no room after it: its label ends with the half and runs back to the left. */
-  .track-bars .is-late .bar-label { justify-self: end; max-width: none; padding-inline: 6px 0; }
   .year-head p { margin-top: 10px; }
-  .track { grid-template-columns: 1fr; grid-template-rows: repeat(8, auto); row-gap: 0; }
-  .track-half + .track-half { grid-row: 5 / 9; margin-top: 28px; }
-  .track-half:first-child { grid-row: 1 / 5; }
+  .track { grid-template-columns: 1fr; grid-template-rows: auto; }
+  .track-half { grid-row: auto; grid-template-rows: repeat(var(--tile-rows), auto) repeat(3, auto); }
+  .track-half + .track-half { margin-top: 28px; }
 }
 }
 /* Narrow phones: the thumbnail stays beside the name; meta and stack keep the name's left edge and run under the sign. */
@@ -293,12 +297,14 @@ a.tile-body:hover .tile-name { text-decoration: underline; text-underline-offset
   .work-name { align-self: center; }
   .work-meta, .work-stack { grid-column: 2 / -1; }
   .work-row > summary .disclosure-sign { grid-row: 1; align-self: center; }
+  /* A long name takes a second line rather than being cut. */
+  li:not(.is-late) > .bar-label .bar-name { white-space: normal; word-break: keep-all; }
 }
 }
 /* Late-year certificates put the label left of the dot, which still sits on the month tick; the year end has no room after it. */
 .track-certs li.is-end { flex-direction: row-reverse; justify-self: start; translate: calc(-100% + 8px) 0; }
 /* Rows are named explicitly: the certificate leaders also live in the half's grid and must not shift auto-placement. */
-.track-half > .track-tiles { grid-row: 1; }
-.track-half > .track-axis { grid-row: 2; }
-.track-half > .track-bars { grid-row: 3; }
-.track-half > .track-certs { grid-row: 4; }
+.track-half > .track-tiles { grid-row: 1 / -4; }
+.track-half > .track-axis { grid-row: -4; }
+.track-half > .track-bars { grid-row: -3; }
+.track-half > .track-certs { grid-row: -2; }

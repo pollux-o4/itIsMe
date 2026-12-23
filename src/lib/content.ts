@@ -7,6 +7,8 @@ export const site = z
     title: z.string(),
     description: z.string(),
     intro: z.string(),
+    /** The link preview's words (scripts/render-og.mjs, LinkPreview.astro). */
+    card: z.object({ lead: z.array(z.string()).length(2), underline: z.string(), promise: z.string(), work: z.string(), proof: z.string() }),
     github: z.url({ protocol: /^https$/ }),
   })
   .parse(siteData);

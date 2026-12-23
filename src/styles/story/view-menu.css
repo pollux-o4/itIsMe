@@ -46,9 +46,6 @@
 /* A hairline between shown groups, so each set of choices reads as one decision. */
 .view-panel > :not([hidden]) ~ :not([hidden]) { position: relative; margin-top: 7px; }
 .view-panel > :not([hidden]) ~ :not([hidden])::before { content: ""; position: absolute; inset: -4px 12px auto; height: 1px; background: var(--line); }
-/* Theme: three short choices side by side, icon over label. */
-.view-segments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
-.view-segments .view-option { flex-direction: column; justify-content: center; gap: 4px; min-height: 56px; padding: 0; font-size: 13px; }
 .view-option {
   position: relative;
   display: flex;
