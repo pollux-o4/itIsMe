@@ -2,6 +2,7 @@
 @import "./story/tokens.css";
 @import "./story/base.css";
 @import "./story/masthead.css";
+@import "./story/view-menu.css";
 @import "./story/hero.css";
 @import "./story/case.css";
 @import "./story/visuals.css";
