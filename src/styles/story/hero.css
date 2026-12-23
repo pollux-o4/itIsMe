@@ -139,7 +139,7 @@
   line-height: 1;
   letter-spacing: -0.03em;
 }
-.hero-stats dt { font-size: var(--t-micro-plus); line-height: 1.5; color: var(--muted); }
+.hero-stats dt { text-wrap: balance; font-size: var(--t-micro-plus); line-height: 1.5; color: var(--muted); }
 
 /* Index: questions on the left, a fixed preview slot on the right (SPEC 2.6, 4.3). */
 .index { padding-bottom: var(--chapter-pad); }

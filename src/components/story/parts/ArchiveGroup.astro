@@ -3,6 +3,7 @@ import { SHELL } from '../../../lib/layout-sizes';
 import { Plus } from 'lucide-react';
 import PortfolioImage from '../../PortfolioImage.astro';
 import Emphasis from '../../Emphasis.astro';
+import NumberText from '../../NumberText.astro';
 import { twoDigit } from '../../../lib/format';
 import { archiveGroups, scopeLabel } from '../../../lib/archive';
 
@@ -18,7 +19,7 @@ const { group } = Astro.props;
     <PortfolioImage class="work-thumb" name={project.image} width={600} alt="" sizes="(max-width: 760px) 62px, 86px"/>
     <span class="work-name">
       <strong class="work-title">{project.title}</strong>
-      <span class="work-highlight">{project.highlight}</span>
+      <span class="work-highlight"><NumberText text={project.highlight}/></span>
     </span>
     <span class="work-meta">
       <span class="work-type">{project.type}</span><span class="work-duration">{project.duration} · {scopeLabel[project.scope]}</span>
