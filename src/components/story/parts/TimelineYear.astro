@@ -9,6 +9,8 @@ interface Props { year: Year; current: boolean }
 const { year, current } = Astro.props;
 // Two six-month halves: one line on wide screens, stacked on narrow ones, so the axis never scrolls sideways.
 const halves = [1, 7].map(first => Array.from({ length: 6 }, (_, index) => first + index));
+// Tiles in the year's fullest month: every tile knows its row among them, counted up from the axis.
+const stack = Math.max(1, ...[...year.tilesByMonth.values()].map(tiles => tiles.length));
 const range = (from: number, to: number) => from === to ? `${from}월` : `${from}–${to}월`;
 const col = (month: number, end = month) => `grid-column:${(month - 1) % 6 + 1} / ${(end - 1) % 6 + 2}`;
 ---
@@ -17,7 +19,7 @@ const col = (month: number, end = month) => `grid-column:${(month - 1) % 6 + 1} 
     <h3 id={`year-${year.year}`}>{year.year}</h3>
     <p>{year.note}</p>
   </header>
-  <div class="track">
+  <div class="track" style={`--tile-rows:${stack * 2}`}>
     {halves.map(months => {
       const [first, last] = [months[0], months.at(-1)!];
       const bars = year.bars.filter(bar => bar.month <= last && bar.end >= first);
@@ -26,7 +28,7 @@ const col = (month: number, end = month) => `grid-column:${(month - 1) % 6 + 1} 
           {/* A crowded month stacks upward in its own column, so every tile sits on its month. */}
           {months.map(month => {
             const tiles = year.tilesByMonth.get(month);
-            return tiles && <li style={col(month)}><ul role="list">{tiles.map(tile => <TimelineTile tile={tile}/>)}</ul></li>;
+            return tiles && <li style={col(month)}><ul role="list">{tiles.map((tile, i) => <TimelineTile tile={tile} row={(stack - i) * 2 - 1}/>)}</ul></li>;
           })}
         </ol>
         <div class="track-axis" aria-hidden="true">

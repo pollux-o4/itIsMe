@@ -16,7 +16,7 @@ describe('deck intent properties', () => {
     const step = fc.integer({ min: -2000, max: 2000 });
     fc.assert(fc.property(step, step, (dx, dy) => {
       const there = travelOf(dx, dy), back = travelOf(-dx, -dy);
-      if (!dx && !dy) return expect(there).toBeNull();
+      if (!dx && !dy) { expect(there).toBeNull(); return; }
       expect(there!.length).toBe(Math.max(Math.abs(dx), Math.abs(dy)));
       expect(back).toEqual({ ...there, direction: -there!.direction });
     }));
