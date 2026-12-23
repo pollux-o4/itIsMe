@@ -948,15 +948,15 @@
   "timelineYears": [
     {
       "year": "2025",
-      "note": "AI 모델링과 풀스택 개발 역량 집중 습득"
+      "note": "AI 모델링과 풀스택을 배우며 만든 프로젝트"
     },
     {
       "year": "2026",
-      "note": "AI 서비스 실무와 직접 운영하는 개인 프로젝트"
+      "note": "AI 서비스 실무와 개인 서비스 출시·운영"
     }
   ],
   "recordQuestion": "성실한가",
-  "timelineTitle": "배운 기술을\n구현한 기록",
+  "timelineTitle": "배운 것을\n서비스로 만들기까지",
   "timeline": [
     {
       "date": "2025.02",
@@ -1122,7 +1122,7 @@
       "date": "2026.08",
       "items": [
         {
-          "text": "Design Home 공개",
+          "text": "Design Home · 웹 공개",
           "kind": "project",
           "ref": "design-home",
           "release": "live"
@@ -1133,7 +1133,7 @@
       "date": "2026.09",
       "items": [
         {
-          "text": "실마리 웹·Android 출시",
+          "text": "실마리 · 웹·Android 출시",
           "kind": "project",
           "ref": "silmari",
           "release": "live"
