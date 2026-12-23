@@ -365,8 +365,8 @@ test('the view menu grows from its button, switches sheets and flow, and keeps t
 
   await trigger.click();
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('.view-panel [data-choices="view"] [data-choice="flow"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('.view-panel [data-choices="view"] [data-choice="sheet"]').click();
+  await expect(page.locator('.view-panel [data-choice="flow"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.view-panel [data-choice="sheet"]').click();
   await expect.poll(isSheet).toBe(true);
   await page.reload();
   await expect.poll(isSheet).toBe(true);
@@ -379,7 +379,7 @@ test('the view menu grows from its button, switches sheets and flow, and keeps t
 
   await page.setViewportSize(FULL);
   await trigger.click();
-  await page.locator('.view-panel [data-choices="view"] [data-choice="flow"]').click();
+  await page.locator('.view-panel [data-choice="flow"]').click();
   await expect.poll(isSheet).toBe(false);
 
   // On a portrait screen a chosen sheet would shrink text far below the minimum, so the story flows at readable
@@ -393,7 +393,18 @@ test('the view menu grows from its button, switches sheets and flow, and keeps t
   await expect.poll(isSheet).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   await trigger.click();
-  await expect(page.locator('.view-panel [data-choices="view"] [data-choice="sheet"]')).toHaveAttribute('aria-pressed', 'true');
+  const sheetOption = page.locator('.view-panel [data-choice="sheet"]');
+  await expect(sheetOption).toHaveAttribute('aria-pressed', 'true');
+  // Choosing it there changes nothing on screen, so the panel stays and says when it will.
+  await page.locator('.view-panel [data-choice="flow"]').click();
+  await trigger.click();
+  await expect(sheetOption).not.toContainText('가로에서');
+  await sheetOption.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(sheetOption).toContainText('가로에서 보여요');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(isSheet).toBe(true);
+  await expect(sheetOption).not.toContainText('가로에서');
 });
 
 // A printer may impose narrow paper (A4 portrait minus margins is about 720px): paper still gets the desktop sheet,
@@ -410,4 +421,21 @@ test('printing on narrow paper keeps the desktop sheet and fits the canvas to th
   expect(layout.trackColumns).toBe(2);
   expect(layout.shellWidth).toBe(`${CANVAS.width}px`);
   expect(layout.zoom).toBeCloseTo(718 / CANVAS.width, 2);
+});
+
+// DECK-004: the masthead and the strip round the sheet are one desk; the story stays light on a device set to dark.
+test('the masthead lies on the same desk as the sheet, and a dark device changes nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 1551, height: 886 });
+  const colours = async () => {
+    await page.goto('./');
+    await expect(page.locator('.slide[data-deck]')).toHaveCount(1);
+    return page.evaluate(() => ['.story-body', '.masthead', '.slide[data-deck] .shell'].map(part => getComputedStyle(document.querySelector(part)!).backgroundColor));
+  };
+  await page.emulateMedia({ colorScheme: 'light' });
+  const light = await colours();
+  const [desk, masthead, paper] = light;
+  expect(masthead).toBe(desk);
+  expect(paper).not.toBe(desk);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect(await colours()).toEqual(light);
 });

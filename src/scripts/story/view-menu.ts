@@ -1,27 +1,28 @@
 import { MEDIA } from '../../lib/sheet';
-import { THEME, applyPreference } from '../../lib/preferences';
-import { CHOICES } from './choices';
+import { chooseView, shownView, viewOf } from './view-choice';
 import { canFullscreen, enterFullscreen } from './fullscreen';
 
-// The masthead's one reading-settings button (SPEC 4.1): view (ADR-0002), theme and full screen, in a panel
-// it grows into. The choices themselves are strategies in choices.ts; the menu only routes events and renders.
+// The masthead's one reading-settings button (SPEC 4.1): view (ADR-0002) and full screen, in a panel
+// it grows into. What a choice does is defined in view-choice.ts; the menu only routes events and renders.
 
 export function initializeViewMenu(signal: AbortSignal) {
   const menu = document.querySelector<HTMLElement>('[data-view-menu]');
   if (!menu) return;
-  const root = document.documentElement;
   const trigger = menu.querySelector<HTMLButtonElement>('.view-trigger')!;
   const fullscreen = menu.querySelector<HTMLButtonElement>('[data-fullscreen-toggle]')!;
   const automatic = matchMedia(MEDIA.sheet);
-  const dark = matchMedia(THEME.system!.query);
+  const landscape = matchMedia(MEDIA.landscape);
+  const sheetNote = menu.querySelector<HTMLElement>('[data-choice="sheet"] small')!;
+  const usualNote = sheetNote.textContent;
 
-  const containers = [...menu.querySelectorAll<HTMLElement>('[data-choices]')];
+  const options = [...menu.querySelectorAll<HTMLElement>('[data-choice]')];
 
   const render = () => {
-    for (const container of containers) {
-      const pressed = CHOICES[container.dataset.choices!].pressed();
-      container.querySelectorAll<HTMLElement>('[data-choice]').forEach(option => option.setAttribute('aria-pressed', String(option.dataset.choice === pressed)));
-    }
+    const shown = shownView();
+    for (const option of options) option.setAttribute('aria-pressed', String(viewOf(option) === shown));
+    // Chosen on an upright screen, sheets wait for a landscape one (sheet.ts); the option says so.
+    const waiting = shown === 'sheet' && !landscape.matches;
+    sheetNote.textContent = waiting ? '가로에서 보여요' : usualNote;
     fullscreen.hidden = !canFullscreen();
     // Server markup keeps the menu hidden: without this script it could not work.
     menu.hidden = false;
@@ -41,12 +42,13 @@ export function initializeViewMenu(signal: AbortSignal) {
 
   // Rendered on opening too: the first-visit offer may have chosen a view since.
   trigger.addEventListener('click', () => { render(); setOpen(!menu.classList.contains('is-open')); }, { signal });
-  // A choice is one decision: the panel closes on it, the way a menu does.
+  // A choice is one decision: the panel closes on it, the way a menu does, unless the choice has to wait: then it stays to say why.
   menu.addEventListener('click', event => {
     const option = (event.target as Element).closest<HTMLElement>('[data-choice]');
     if (!option) return;
-    CHOICES[option.closest<HTMLElement>('[data-choices]')!.dataset.choices!].choose(option.dataset.choice!);
+    chooseView(viewOf(option));
     render();
+    if (viewOf(option) === 'sheet' && !landscape.matches) return;
     setOpen(false, pointerOrKey(event));
   }, { signal });
   fullscreen.addEventListener('click', event => {
@@ -55,14 +57,8 @@ export function initializeViewMenu(signal: AbortSignal) {
     else enterFullscreen();
   }, { signal });
 
-  // A system theme change applies only while the reader has not chosen one.
-  dark.addEventListener('change', () => { applyPreference(THEME); render(); }, { signal });
-  // Paper is always light: the theme steps aside while printing and comes back after.
-  addEventListener('beforeprint', () => root.removeAttribute(THEME.attribute), { signal });
-  addEventListener('afterprint', () => applyPreference(THEME), { signal });
-
   document.addEventListener('fullscreenchange', render, { signal });
-  automatic.addEventListener('change', render, { signal });
+  for (const screen of [automatic, landscape]) screen.addEventListener('change', render, { signal });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && menu.classList.contains('is-open')) setOpen(false, 'keyboard');
   }, { signal });

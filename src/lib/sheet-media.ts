@@ -1,7 +1,7 @@
 // PostCSS plugin: expands `@media (--sheet)` / `@media (--flow)` (the @custom-media syntax) from the variant table
 // in sheet.ts, so the thresholds and the reader's view choice live in one place and CSS only names the condition.
 import { MIN_SCALE, VARIANTS } from './sheet.ts';
-import type { View } from './preferences.ts';
+import type { View } from './view.ts';
 
 const NAMED = /^\(--(\w+)\)$/;
 

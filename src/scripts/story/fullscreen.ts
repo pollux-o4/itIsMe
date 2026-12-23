@@ -1,4 +1,4 @@
-import { shownView } from './choices';
+import { shownView } from './view-choice';
 
 // One owner for full screen (SPEC 4.1): entering it, and remembering it across visits.
 // Browsers allow full screen only from a reader's gesture, so a remembered choice returns on the first click or key of the next visit.

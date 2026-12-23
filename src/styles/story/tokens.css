@@ -19,7 +19,9 @@
   read in the signal hue uses --signal-ink, which keeps 4.5:1 on paper.
 */
 /* On the root, so html (scroll padding of sheets) and every chapter read the same masthead height. */
+/* The story is paper and ink: it stays light on a device set to dark, form controls and scrollbars included. */
 :root {
+  color-scheme: only light;
   --masthead: 72px;
   /* Margin a figure mark's number needs beside the picture: 3px mark border + 1px frame + 3px gap + 20px badge. */
   --mark-reach: 27px;
@@ -44,14 +46,16 @@
      Translucent ink, so the mat stays a step deeper than any row tint beneath it. */
   --stage: rgb(20 19 17 / 0.06);
   --stage-inset: 7%;
-  /* Overlays (viewer, offer, zoom sign) sit on any theme, so their dark glass never flips. */
+  /* Overlays (viewer, offer, zoom sign) float over pictures and paper alike, so their glass is dark. */
   --scrim: 20 19 17;
   --glass-ink: 242 239 232;
-  /* Screenshots and charts are drawn on white; their mat stays white in every theme. */
+  /* Screenshots and charts are drawn on white; so is their mat. */
   --picture-mat: #fff;
   --sans: "Pretendard Variable", system-ui, -apple-system, sans-serif;
   --serif: "Instrument", "Pretendard Variable", Georgia, serif;
-  --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+  /* Latin and digits come from the device's own monospace; none of these holds Hangul, so the shipped Pretendard always
+     draws it. Left to the generic monospace, Windows would draw Hangul in a bitmap face. */
+  --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", "Liberation Mono", "Pretendard Variable", monospace;
   --gutter: clamp(16px, 4vw, 56px);
   --gap: clamp(12px, 1.8vw, 28px);
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -93,26 +97,5 @@
   /* Glass for bars that float over the page; readers who ask for less transparency get solid paper. */
   --glass: color-mix(in srgb, var(--paper) 92%, transparent);
   --glass-blur: blur(14px) saturate(1.2);
-  color-scheme: light;
 }
 @media (prefers-reduced-transparency: reduce) { .story-body { --glass: var(--paper); --glass-blur: none; } }
-
-/*
-  The dark theme swaps the same tokens, so every component follows without overrides. Every chapter shares one paper:
-  the story reads as one document, and the chrome never changes tone between pages.
-  The theme sits on <html data-theme> (preferences.ts), which steps aside while printing: paper stays light.
-*/
-:root[data-theme="dark"] .story-body {
-  --paper: #131210;
-  --paper-deep: #1c1b18;
-  --desk: #1b1b1c;
-  --sheet-edge: rgb(0 0 0 / 0.3);
-  --sheet-shadow: rgb(0 0 0 / 0.35);
-  --ink: #eeebe4;
-  --ink-soft: #d3cfc5;
-  --muted: #a39e93;
-  --line: rgb(238 235 228 / 0.14);
-  --line-strong: rgb(238 235 228 / 0.7);
-  --signal-ink: #ff7a52;
-  color-scheme: dark;
-}

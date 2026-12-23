@@ -55,5 +55,5 @@ test('the view bar appears on every load, closes by itself and points to the set
   await page.locator('.view-offer-flow').click();
   await expect.poll(isSheet).toBe(false);
   await page.locator('.view-trigger').click();
-  await expect(page.locator('.view-panel [data-choices="view"] [data-choice="flow"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.view-panel [data-choice="flow"]')).toHaveAttribute('aria-pressed', 'true');
 });

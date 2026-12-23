@@ -1,4 +1,4 @@
-import { CHOICES } from './choices';
+import { chooseView, viewOf } from './view-choice';
 import { canFullscreen, enterFullscreen } from './fullscreen';
 import { reducedMotion } from './shared/media';
 import { MEDIA } from '../../lib/sheet';
@@ -35,8 +35,8 @@ export function initializeViewOffer(signal: AbortSignal) {
     const target = event.target as Element;
     const option = target.closest<HTMLElement>('[data-choice]');
     if (option) {
-      CHOICES.view.choose(option.dataset.choice!);
-      if (option.dataset.choice === 'sheet' && canFullscreen()) enterFullscreen();
+      chooseView(viewOf(option));
+      if (viewOf(option) === 'sheet' && canFullscreen()) enterFullscreen();
     }
     if (option || target.closest('.view-offer-skip')) dismiss();
   }, { signal: local.signal });

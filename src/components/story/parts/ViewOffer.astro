@@ -1,9 +1,9 @@
 ---
 import { X } from 'lucide-react';
-// The view bar (SPEC 4.1). Static markup, hidden until view-offer.ts shows it; its options use the menu's choice
-// vocabulary (data-choices / data-choice), so both surfaces run through the same strategies in choices.ts.
+// The view bar (SPEC 4.1). Static markup, hidden until view-offer.ts shows it; its options carry the
+// menu's data-choice, so both surfaces run through view-choice.ts.
 ---
-<div class="view-offer" data-view-offer data-choices="view" role="group" aria-label="보기 방식" hidden>
+<div class="view-offer" data-view-offer role="group" aria-label="보기 방식" hidden>
   <p>어떻게 보시겠어요?<small>오른쪽 위 톱니 버튼에서 언제든 바꿀 수 있어요.</small></p>
   <button type="button" class="view-offer-sheet" data-choice="sheet">PPT 비율로 보기<small>데스크톱</small></button>
   <button type="button" class="view-offer-flow" data-choice="flow">세로 스크롤로 보기<small>모바일</small></button>

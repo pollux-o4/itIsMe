@@ -21,7 +21,6 @@ const ONLY_IN: Record<string, string[]> = {
   'media.spec.ts': ENGINES,
   'slides.spec.ts': ['chromium-1440'],
   'printing.spec.ts': ['chromium-1440'],
-  'theme.spec.ts': ['chromium-1440', 'chromium-390'],
   'fullscreen.spec.ts': ['chromium-1440', 'chromium-390'],
   ...(process.env.SHOTS ? {} : { 'shots.spec.ts': [] }),
 };

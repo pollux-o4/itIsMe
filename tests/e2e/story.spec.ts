@@ -141,3 +141,13 @@ test('chapter geometry stays correct through disclosure changes and resizing', a
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
+
+// SPEC 3.2: a device without a Hangul font must not show through; the shipped face comes before the generic family.
+test('Hangul is always drawn by the shipped font', async ({ page }) => {
+  await page.goto('./');
+  const unsafe = await page.evaluate(() => [...document.querySelectorAll('.story-body *')]
+    .filter(element => [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && /[가-힣]/.test(node.textContent!)))
+    .filter(element => !/pretendard/i.test(getComputedStyle(element).fontFamily))
+    .map(element => `${element.className}: ${element.textContent!.trim().slice(0, 20)}`));
+  expect(unsafe).toEqual([]);
+});
